@@ -57,7 +57,11 @@ struct Tab {
 fn new_id() -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     static N: AtomicU64 = AtomicU64::new(1);
-    format!("{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed))
+    format!(
+        "{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    )
 }
 
 impl Tab {
@@ -214,9 +218,13 @@ fn start_header(ui: &mut Ui, icon: f32, out: &mut Vec<Action>) {
     ui.add_space(6.0);
     ui.label(RichText::new(tr!("start.hint")).color(ui.visuals().weak_text_color()));
     ui.add_space(14.0);
-    let b = egui::Button::new(RichText::new(tr!("act.open")).color(Color32::WHITE).size(14.0))
-        .fill(w11ui::style::accent(ui.visuals()))
-        .min_size(vec2(140.0, 32.0));
+    let b = egui::Button::new(
+        RichText::new(tr!("act.open"))
+            .color(Color32::WHITE)
+            .size(14.0),
+    )
+    .fill(w11ui::style::accent(ui.visuals()))
+    .min_size(vec2(140.0, 32.0));
     if ui.add(b).clicked() {
         out.push(Action::Open);
     }
@@ -240,7 +248,10 @@ fn start_tile(ui: &mut Ui, p: &Path, key: (usize, usize)) -> bool {
         Ok(egui::load::TexturePoll::Ready { texture }) => {
             let k = (img_rect.width() / texture.size.x.max(1.0))
                 .min(img_rect.height() / texture.size.y.max(1.0));
-            img.paint_at(ui, Rect::from_center_size(img_rect.center(), texture.size * k));
+            img.paint_at(
+                ui,
+                Rect::from_center_size(img_rect.center(), texture.size * k),
+            );
         }
         _ => {
             let c = ui.visuals().widgets.inactive.bg_fill;
@@ -380,10 +391,18 @@ impl App {
                 self.cache.forget(&path);
                 // the thumbnails (filmstrip, start page) of the file written
                 ctx.forget_image(&file_uri(&path));
-                let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                let name = path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned();
                 crate::recent::add(&path);
                 self.tab_mut().show(path);
-                self.toast(if copy { tr!("toast.saved_copy", name = name) } else { tr!("toast.saved") });
+                self.toast(if copy {
+                    tr!("toast.saved_copy", name = name)
+                } else {
+                    tr!("toast.saved")
+                });
             }
         }
     }
@@ -659,7 +678,8 @@ impl App {
             return;
         }
         self.slideshow = Some(Slideshow {
-            next_at: Instant::now() + Duration::from_secs(self.settings.slideshow_secs.max(1) as u64),
+            next_at: Instant::now()
+                + Duration::from_secs(self.settings.slideshow_secs.max(1) as u64),
             was_fullscreen: self.fullscreen,
         });
         if !self.fullscreen {
@@ -711,11 +731,7 @@ impl App {
             let idx = t.index().unwrap_or(0);
             let dir = t.listing.dir.clone();
             let listing = Listing::read(&dir);
-            let next = listing
-                .files
-                .get(idx)
-                .or(listing.files.last())
-                .cloned();
+            let next = listing.files.get(idx).or(listing.files.last()).cloned();
             let t = &mut self.tabs[i];
             t.listing = listing;
             match next {
@@ -739,8 +755,7 @@ impl App {
         let (tx, rx) = std::sync::mpsc::channel();
         let c = ctx.clone();
         std::thread::spawn(move || {
-            let r = crate::loader::decode(&p, 16384)
-                .map(|mut d| d.frames.swap_remove(0).0);
+            let r = crate::loader::decode(&p, 16384).map(|mut d| d.frames.swap_remove(0).0);
             let _ = tx.send(r);
             c.request_repaint();
         });
@@ -992,7 +1007,9 @@ impl App {
                 self.cache.forget(&p);
                 ctx.forget_image(&file_uri(&p));
                 let t = &mut self.tabs[i];
-                t.file = std::fs::metadata(&p).ok().map(|m| (m.len(), m.modified().ok()));
+                t.file = std::fs::metadata(&p)
+                    .ok()
+                    .map(|m| (m.len(), m.modified().ok()));
                 ctx.request_repaint();
             }
             if self.tabs[i].listing.stale() {
@@ -1150,10 +1167,7 @@ impl eframe::App for App {
         }
         // decode the neighbours ahead
         if let Some(t) = self.tabs.get(self.active) {
-            let next: Vec<PathBuf> = [1, -1]
-                .iter()
-                .filter_map(|s| t.neighbour(*s))
-                .collect();
+            let next: Vec<PathBuf> = [1, -1].iter().filter_map(|s| t.neighbour(*s)).collect();
             if self.pic().is_some() {
                 for p in next {
                     self.cache.prefetch(&p);
@@ -1296,10 +1310,7 @@ impl App {
                     }
                 }
                 TabEvent::DragOut(i) => {
-                    let id = self
-                        .tabs
-                        .get(i)
-                        .map(|t| t.id.clone());
+                    let id = self.tabs.get(i).map(|t| t.id.clone());
                     if let Some(id) = id {
                         if let Some(o) = self.tabdrag.begin(&ctx, self.dnd.as_ref(), id) {
                             self.tab_outcome(&ctx, o);
@@ -1366,11 +1377,22 @@ impl App {
                                 out.push(Action::CopyImage);
                             }
                             separator(ui);
-                            if b(ui, PIcon::RotateRight, tr!("act.rotate_right"), "Ctrl+R", false)
-                            {
+                            if b(
+                                ui,
+                                PIcon::RotateRight,
+                                tr!("act.rotate_right"),
+                                "Ctrl+R",
+                                false,
+                            ) {
                                 out.push(Action::RotateRight);
                             }
-                            if b(ui, PIcon::RotateLeft, tr!("act.rotate_left"), "Ctrl+L", false) {
+                            if b(
+                                ui,
+                                PIcon::RotateLeft,
+                                tr!("act.rotate_left"),
+                                "Ctrl+L",
+                                false,
+                            ) {
                                 out.push(Action::RotateLeft);
                             }
                             separator(ui);
@@ -1422,8 +1444,13 @@ impl App {
                     ui.label(RichText::new(parts.join("   ")).color(weak));
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 2.0;
-                        if draw::button(ui, PIcon::Fullscreen, &format!("{} (F11)", tr!("act.fullscreen")), false)
-                            .clicked()
+                        if draw::button(
+                            ui,
+                            PIcon::Fullscreen,
+                            &format!("{} (F11)", tr!("act.fullscreen")),
+                            false,
+                        )
+                        .clicked()
                         {
                             out.push(Action::Fullscreen);
                         }
@@ -1433,16 +1460,35 @@ impl App {
                             out.push(Action::ToggleFilmstrip);
                         }
                         separator(ui);
-                        if draw::button(ui, PIcon::Actual, &format!("{} (Ctrl+1)", tr!("act.actual")), zoom == Some(1.0) && !fit)
-                            .clicked()
+                        if draw::button(
+                            ui,
+                            PIcon::Actual,
+                            &format!("{} (Ctrl+1)", tr!("act.actual")),
+                            zoom == Some(1.0) && !fit,
+                        )
+                        .clicked()
                         {
                             out.push(Action::Actual);
                         }
-                        if draw::button(ui, PIcon::Fit, &format!("{} (Ctrl+0)", tr!("act.fit")), fit).clicked() {
+                        if draw::button(
+                            ui,
+                            PIcon::Fit,
+                            &format!("{} (Ctrl+0)", tr!("act.fit")),
+                            fit,
+                        )
+                        .clicked()
+                        {
                             out.push(Action::Fit);
                         }
                         separator(ui);
-                        if draw::button(ui, PIcon::ZoomIn, &format!("{} (Ctrl++)", tr!("act.zoom_in")), false).clicked() {
+                        if draw::button(
+                            ui,
+                            PIcon::ZoomIn,
+                            &format!("{} (Ctrl++)", tr!("act.zoom_in")),
+                            false,
+                        )
+                        .clicked()
+                        {
                             out.push(Action::ZoomIn);
                         }
                         let z = zoom.map_or(String::new(), |z| format!("{:.0} %", z * 100.0));
@@ -1450,7 +1496,14 @@ impl App {
                             vec2(52.0, 24.0),
                             egui::Label::new(RichText::new(z).monospace().size(12.0)),
                         );
-                        if draw::button(ui, PIcon::ZoomOut, &format!("{} (Ctrl+-)", tr!("act.zoom_out")), false).clicked() {
+                        if draw::button(
+                            ui,
+                            PIcon::ZoomOut,
+                            &format!("{} (Ctrl+-)", tr!("act.zoom_out")),
+                            false,
+                        )
+                        .clicked()
+                        {
                             out.push(Action::ZoomOut);
                         }
                     });
@@ -1505,8 +1558,11 @@ impl App {
                             let hovered = ui.rect_contains_pointer(r);
                             let v = ui.visuals();
                             if hovered && !sel {
-                                ui.painter()
-                                    .rect_filled(r.expand(2.0), 6.0, v.widgets.hovered.weak_bg_fill);
+                                ui.painter().rect_filled(
+                                    r.expand(2.0),
+                                    6.0,
+                                    v.widgets.hovered.weak_bg_fill,
+                                );
                             }
                             let img = egui::Image::new(file_uri(f))
                                 .maintain_aspect_ratio(true)
@@ -1524,9 +1580,7 @@ impl App {
                             // after the image, so that the click and the tooltip are ours
                             let resp = ui.interact(r, Id::unique(("thumb", i)), Sense::click());
                             if resp
-                                .on_hover_text(
-                                    f.file_name().unwrap_or_default().to_string_lossy(),
-                                )
+                                .on_hover_text(f.file_name().unwrap_or_default().to_string_lossy())
                                 .clicked()
                             {
                                 go = Some(f.clone());
@@ -1660,7 +1714,9 @@ impl App {
                 ui.vertical_centered(|ui| start_header(ui, 64.0, out));
                 ui.add_space(20.0);
                 // a column of whole tiles, in the middle of the window
-                let per_row = ((ui.available_width() - 48.0) / START_TILE.x).floor().clamp(1.0, 8.0);
+                let per_row = ((ui.available_width() - 48.0) / START_TILE.x)
+                    .floor()
+                    .clamp(1.0, 8.0);
                 let col_w = per_row * START_TILE.x;
                 let margin = ((ui.available_width() - col_w) / 2.0).max(0.0);
                 for (sec, title, list) in [
@@ -1724,7 +1780,9 @@ impl App {
                 );
                 c.label(RichText::new(tr!("err.cannot_show")).size(16.0).strong());
                 c.add_space(6.0);
-                c.add(egui::Label::new(RichText::new(e).color(c.visuals().weak_text_color())).wrap());
+                c.add(
+                    egui::Label::new(RichText::new(e).color(c.visuals().weak_text_color())).wrap(),
+                );
                 self.nav_buttons(ui, rect, out);
                 if resp.secondary_clicked() {
                     self.open_ctx_menu(&ctx);
@@ -1779,7 +1837,9 @@ impl App {
 
         // after the input: this frame's zoom and position
         let t = self.tab();
-        let z = t.zoom.unwrap_or_else(|| self.fit_zoom(&ctx, &pic, t.rot, svg));
+        let z = t
+            .zoom
+            .unwrap_or_else(|| self.fit_zoom(&ctx, &pic, t.rot, svg));
         let size = Self::turned_size(&pic, t.rot) * z / ppp;
         let half = ((size - rect.size()) / 2.0).max(Vec2::ZERO);
         let offset = t.offset.clamp(-half, half);
@@ -1861,7 +1921,8 @@ impl App {
         let r = Rect::from_min_size(pos2(rect.max.x - 52.0, rect.min.y + 12.0), vec2(40.0, 36.0));
         let mut c = ui.new_child(egui::UiBuilder::new().max_rect(r));
         c.visuals_mut().override_text_color = Some(Color32::WHITE);
-        c.painter().rect_filled(r, 6.0, Color32::from_black_alpha(150));
+        c.painter()
+            .rect_filled(r, 6.0, Color32::from_black_alpha(150));
         let tip = if self.slideshow.is_some() {
             format!("{} (Esc)", tr!("act.stop_slideshow"))
         } else {
@@ -1885,7 +1946,12 @@ impl App {
         }
     }
 
-    fn context_menu(&mut self, ctx: &egui::Context, menus: &[(String, Vec<Entry>)], out: &mut Vec<Action>) {
+    fn context_menu(
+        &mut self,
+        ctx: &egui::Context,
+        menus: &[(String, Vec<Entry>)],
+        out: &mut Vec<Action>,
+    ) {
         if self.ctx_menu.is_none() {
             return;
         }
@@ -1906,29 +1972,102 @@ impl App {
                 egui::Frame::menu(ui.style()).show(ui, |ui| {
                     ctxmenu::begin(ui);
                     ui.set_min_width(240.0);
-                    citem(&mut act, ui, Some(Icon::Copy), tr!("act.copy"), "Ctrl+C", Action::CopyImage);
-                    citem(&mut act, ui, Some(Icon::Link), tr!("act.copy_path"), "Ctrl+Shift+C", Action::CopyPath);
+                    citem(
+                        &mut act,
+                        ui,
+                        Some(Icon::Copy),
+                        tr!("act.copy"),
+                        "Ctrl+C",
+                        Action::CopyImage,
+                    );
+                    citem(
+                        &mut act,
+                        ui,
+                        Some(Icon::Link),
+                        tr!("act.copy_path"),
+                        "Ctrl+Shift+C",
+                        Action::CopyPath,
+                    );
                     if can_edit {
                         citem(&mut act, ui, None, tr!("act.edit"), "Ctrl+E", Action::Edit);
                     }
-                    if let Some(Entry::Sub { label, children, .. }) = st_open_with {
+                    if let Some(Entry::Sub {
+                        label, children, ..
+                    }) = st_open_with
+                    {
                         ctxmenu::submenu(ui, Some(Icon::Apps), label, |ui| {
                             entries_ui(ui, children, &mut act);
                         });
                     }
-                    citem(&mut act, ui, None, tr!("act.open_folder"), "", Action::OpenFolder);
+                    citem(
+                        &mut act,
+                        ui,
+                        None,
+                        tr!("act.open_folder"),
+                        "",
+                        Action::OpenFolder,
+                    );
                     ctxmenu::separator(ui);
-                    citem(&mut act, ui, None, tr!("act.rotate_left"), "Ctrl+L", Action::RotateLeft);
-                    citem(&mut act, ui, None, tr!("act.rotate_right"), "Ctrl+R", Action::RotateRight);
+                    citem(
+                        &mut act,
+                        ui,
+                        None,
+                        tr!("act.rotate_left"),
+                        "Ctrl+L",
+                        Action::RotateLeft,
+                    );
+                    citem(
+                        &mut act,
+                        ui,
+                        None,
+                        tr!("act.rotate_right"),
+                        "Ctrl+R",
+                        Action::RotateRight,
+                    );
                     ctxmenu::separator(ui);
                     citem(&mut act, ui, None, tr!("act.fit"), "Ctrl+0", Action::Fit);
-                    citem(&mut act, ui, None, tr!("act.actual"), "Ctrl+1", Action::Actual);
-                    citem(&mut act, ui, None, tr!("act.fullscreen"), "F11", Action::Fullscreen);
-                    citem(&mut act, ui, None, tr!("act.slideshow"), "F5", Action::Slideshow);
+                    citem(
+                        &mut act,
+                        ui,
+                        None,
+                        tr!("act.actual"),
+                        "Ctrl+1",
+                        Action::Actual,
+                    );
+                    citem(
+                        &mut act,
+                        ui,
+                        None,
+                        tr!("act.fullscreen"),
+                        "F11",
+                        Action::Fullscreen,
+                    );
+                    citem(
+                        &mut act,
+                        ui,
+                        None,
+                        tr!("act.slideshow"),
+                        "F5",
+                        Action::Slideshow,
+                    );
                     ctxmenu::separator(ui);
-                    citem(&mut act, ui, Some(Icon::Info), tr!("act.info"), "I", Action::ToggleInfo);
+                    citem(
+                        &mut act,
+                        ui,
+                        Some(Icon::Info),
+                        tr!("act.info"),
+                        "I",
+                        Action::ToggleInfo,
+                    );
                     ctxmenu::separator(ui);
-                    citem(&mut act, ui, Some(Icon::Delete), tr!("act.delete"), "Del", Action::Delete);
+                    citem(
+                        &mut act,
+                        ui,
+                        Some(Icon::Delete),
+                        tr!("act.delete"),
+                        "Del",
+                        Action::Delete,
+                    );
                 });
             })
             .response;
@@ -1947,7 +2086,9 @@ impl App {
     }
 
     fn toast_ui(&mut self, ctx: &egui::Context) {
-        let Some((text, at)) = &self.toast else { return };
+        let Some((text, at)) = &self.toast else {
+            return;
+        };
         let age = at.elapsed();
         if age > Duration::from_millis(2500) {
             self.toast = None;
@@ -1989,7 +2130,10 @@ impl App {
                         ui.add_space(6.0);
                         ui.label(tr!("about.desc"));
                         ui.add_space(6.0);
-                        ui.hyperlink_to("github.com/xhkzeroone/wphotos", env!("CARGO_PKG_REPOSITORY"));
+                        ui.hyperlink_to(
+                            "github.com/xhkzeroone/wphotos",
+                            env!("CARGO_PKG_REPOSITORY"),
+                        );
                         ui.add_space(4.0);
                         ui.label(
                             RichText::new(tr!("about.license"))
@@ -2080,7 +2224,14 @@ impl App {
     }
 }
 
-fn citem(act: &mut Vec<Action>, ui: &mut Ui, icon: Option<Icon>, label: String, keys: &str, a: Action) {
+fn citem(
+    act: &mut Vec<Action>,
+    ui: &mut Ui,
+    icon: Option<Icon>,
+    label: String,
+    keys: &str,
+    a: Action,
+) {
     if ctxmenu::item(ui, icon, &label, keys, true).clicked() {
         act.push(a);
     }
@@ -2121,7 +2272,15 @@ fn entries_ui(ui: &mut Ui, entries: &[Entry], out: &mut Vec<Action>) {
                 ui.add_enabled_ui(*enabled, |ui| {
                     let icon = children
                         .iter()
-                        .any(|c| matches!(c, Entry::Item { action: Action::OpenWith(_), .. }))
+                        .any(|c| {
+                            matches!(
+                                c,
+                                Entry::Item {
+                                    action: Action::OpenWith(_),
+                                    ..
+                                }
+                            )
+                        })
                         .then_some(Icon::Apps);
                     ctxmenu::submenu(ui, icon, label, |ui| entries_ui(ui, children, out));
                 });

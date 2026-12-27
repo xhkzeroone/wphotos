@@ -81,7 +81,10 @@ impl Listing {
                 rd.flatten()
                     .map(|e| e.path())
                     .filter(|p| is_image(p) && p.is_file())
-                    .filter(|p| !p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')))
+                    .filter(|p| {
+                        !p.file_name()
+                            .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+                    })
                     .collect()
             })
             .unwrap_or_default();
@@ -116,6 +119,9 @@ mod tests {
     fn natural() {
         let mut v = vec!["IMG_10.jpg", "img_2.jpg", "IMG_1.jpg", "a.png", "B.png"];
         v.sort_by(|a, b| natural_cmp(a, b));
-        assert_eq!(v, ["a.png", "B.png", "IMG_1.jpg", "img_2.jpg", "IMG_10.jpg"]);
+        assert_eq!(
+            v,
+            ["a.png", "B.png", "IMG_1.jpg", "img_2.jpg", "IMG_10.jpg"]
+        );
     }
 }

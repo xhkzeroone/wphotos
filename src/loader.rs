@@ -79,8 +79,7 @@ fn frames_of<'a>(
 }
 
 fn fontdb() -> Arc<resvg::usvg::fontdb::Database> {
-    static DB: std::sync::OnceLock<Arc<resvg::usvg::fontdb::Database>> =
-        std::sync::OnceLock::new();
+    static DB: std::sync::OnceLock<Arc<resvg::usvg::fontdb::Database>> = std::sync::OnceLock::new();
     DB.get_or_init(|| {
         let mut db = resvg::usvg::fontdb::Database::new();
         db.load_system_fonts();
@@ -156,7 +155,11 @@ pub fn decode(path: &Path, max: u32) -> Result<Decoded, String> {
         .map_err(err)?;
     let fmt = r.format().ok_or_else(|| tr!("err.format"))?;
     let format = fmt.extensions_str().first().unwrap_or(&"?").to_uppercase();
-    let format = if format == "JPG" { "JPEG".into() } else { format };
+    let format = if format == "JPG" {
+        "JPEG".into()
+    } else {
+        format
+    };
     let exif = meta::read_exif(path);
     // animations
     let anim = match fmt {

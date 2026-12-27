@@ -18,7 +18,12 @@ fn ascii(f: &exif::Field) -> Option<String> {
         Value::Ascii(v) => {
             let s = v
                 .iter()
-                .map(|b| String::from_utf8_lossy(b).trim().trim_matches('\0').to_string())
+                .map(|b| {
+                    String::from_utf8_lossy(b)
+                        .trim()
+                        .trim_matches('\0')
+                        .to_string()
+                })
                 .filter(|s| !s.is_empty())
                 .collect::<Vec<_>>()
                 .join(" ");
@@ -44,10 +49,11 @@ pub fn read_exif(path: &Path) -> Exif {
         return out;
     };
     let get = |t: Tag| e.get_field(t, In::PRIMARY);
-    let shown = |t: Tag| {
-        get(t).map(|f| f.display_value().with_unit(&e).to_string())
-    };
-    if let Some(d) = get(Tag::DateTimeOriginal).or(get(Tag::DateTime)).and_then(ascii) {
+    let shown = |t: Tag| get(t).map(|f| f.display_value().with_unit(&e).to_string());
+    if let Some(d) = get(Tag::DateTimeOriginal)
+        .or(get(Tag::DateTime))
+        .and_then(ascii)
+    {
         // "2024:06:01 14:22:10" -> "2024-06-01 14:22:10"
         let d = match d.split_once(' ') {
             Some((day, time)) => format!("{} {time}", day.replace(':', "-")),
@@ -84,8 +90,12 @@ pub fn read_exif(path: &Path) -> Exif {
         get(Tag::GPSLatitude).and_then(degrees),
         get(Tag::GPSLongitude).and_then(degrees),
     ) {
-        let ns = get(Tag::GPSLatitudeRef).and_then(ascii).unwrap_or("N".into());
-        let ew = get(Tag::GPSLongitudeRef).and_then(ascii).unwrap_or("E".into());
+        let ns = get(Tag::GPSLatitudeRef)
+            .and_then(ascii)
+            .unwrap_or("N".into());
+        let ew = get(Tag::GPSLongitudeRef)
+            .and_then(ascii)
+            .unwrap_or("E".into());
         out.fields
             .push(("exif.gps", format!("{la:.5}° {ns}, {lo:.5}° {ew}")));
     }

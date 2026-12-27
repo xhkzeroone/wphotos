@@ -163,8 +163,7 @@ pub fn build(st: &MenuState) -> Vec<(String, Vec<Entry>)> {
         ),
     ];
     let edit = vec![
-        item(tr!("act.edit"), Edit, &["Control", "e"], "document-edit")
-            .enabled(p && st.can_edit),
+        item(tr!("act.edit"), Edit, &["Control", "e"], "document-edit").enabled(p && st.can_edit),
         Entry::Sep,
         item(tr!("act.copy"), CopyImage, &["Control", "c"], "edit-copy").enabled(p),
         item(
@@ -204,7 +203,13 @@ pub fn build(st: &MenuState) -> Vec<(String, Vec<Entry>)> {
         item(tr!("act.zoom_in"), ZoomIn, &["Control", "="], "zoom-in").enabled(p),
         item(tr!("act.zoom_out"), ZoomOut, &["Control", "-"], "zoom-out").enabled(p),
         item(tr!("act.fit"), Fit, &["Control", "0"], "zoom-fit-best").enabled(p),
-        item(tr!("act.actual"), Actual, &["Control", "1"], "zoom-original").enabled(p),
+        item(
+            tr!("act.actual"),
+            Actual,
+            &["Control", "1"],
+            "zoom-original",
+        )
+        .enabled(p),
         Entry::Sep,
         item(tr!("act.filmstrip"), ToggleFilmstrip, &[], "").checked(st.filmstrip),
         item(tr!("act.info"), ToggleInfo, &["i"], "").checked(st.info),

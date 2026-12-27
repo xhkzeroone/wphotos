@@ -165,15 +165,30 @@ pub fn paint(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32) {
         PIcon::Edit => {
             // a photo (frame, hill) and a pencil across its corner
             p.add(Shape::line(
-                vec![at(0.56, 0.86), at(0.06, 0.86), at(0.06, 0.14), at(0.86, 0.14), at(0.86, 0.46)],
+                vec![
+                    at(0.56, 0.86),
+                    at(0.06, 0.86),
+                    at(0.06, 0.14),
+                    at(0.86, 0.14),
+                    at(0.86, 0.46),
+                ],
                 s,
             ));
-            p.add(Shape::line(vec![at(0.06, 0.70), at(0.30, 0.48), at(0.46, 0.62)], s));
+            p.add(Shape::line(
+                vec![at(0.06, 0.70), at(0.30, 0.48), at(0.46, 0.62)],
+                s,
+            ));
             edit_pencil(p, r, s);
         }
         PIcon::Crop => {
-            p.add(Shape::line(vec![at(0.26, 0.02), at(0.26, 0.74), at(0.98, 0.74)], s));
-            p.add(Shape::line(vec![at(0.02, 0.26), at(0.74, 0.26), at(0.74, 0.98)], s));
+            p.add(Shape::line(
+                vec![at(0.26, 0.02), at(0.26, 0.74), at(0.98, 0.74)],
+                s,
+            ));
+            p.add(Shape::line(
+                vec![at(0.02, 0.26), at(0.74, 0.26), at(0.74, 0.98)],
+                s,
+            ));
         }
         PIcon::Undo | PIcon::Redo => {
             // hook: along the top to the left, round the right side, back along the bottom
@@ -185,12 +200,29 @@ pub fn paint(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32) {
             }));
             pts.push(at(m(0.40), 0.80));
             p.add(Shape::line(pts, s));
-            p.add(Shape::line(vec![at(m(0.32), 0.12), at(m(0.14), 0.30), at(m(0.32), 0.48)], s));
+            p.add(Shape::line(
+                vec![at(m(0.32), 0.12), at(m(0.14), 0.30), at(m(0.32), 0.48)],
+                s,
+            ));
         }
         PIcon::FlipH | PIcon::FlipV => {
-            let t = |x: f32, y: f32| if icon == PIcon::FlipH { at(x, y) } else { at(y, x) };
-            p.add(Shape::convex_polygon(vec![t(0.06, 0.80), t(0.40, 0.20), t(0.40, 0.80)], Color32::TRANSPARENT, s));
-            p.add(Shape::convex_polygon(vec![t(0.60, 0.20), t(0.94, 0.80), t(0.60, 0.80)], Color32::TRANSPARENT, s));
+            let t = |x: f32, y: f32| {
+                if icon == PIcon::FlipH {
+                    at(x, y)
+                } else {
+                    at(y, x)
+                }
+            };
+            p.add(Shape::convex_polygon(
+                vec![t(0.06, 0.80), t(0.40, 0.20), t(0.40, 0.80)],
+                Color32::TRANSPARENT,
+                s,
+            ));
+            p.add(Shape::convex_polygon(
+                vec![t(0.60, 0.20), t(0.94, 0.80), t(0.60, 0.80)],
+                Color32::TRANSPARENT,
+                s,
+            ));
             for k in 0..5 {
                 let y = 0.04 + k as f32 * 0.2;
                 p.line_segment([t(0.5, y), t(0.5, y + 0.1)], s);
@@ -214,7 +246,13 @@ pub fn paint(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32) {
 fn edit_pencil(p: &egui::Painter, r: Rect, s: Stroke) {
     let at = |x: f32, y: f32| pos2(r.min.x + x * r.width(), r.min.y + y * r.height());
     p.add(Shape::closed_line(
-        vec![at(0.62, 0.98), at(0.64, 0.84), at(0.90, 0.58), at(1.02, 0.70), at(0.76, 0.96)],
+        vec![
+            at(0.62, 0.98),
+            at(0.64, 0.84),
+            at(0.90, 0.58),
+            at(1.02, 0.70),
+            at(0.76, 0.96),
+        ],
         s,
     ));
 }
@@ -262,15 +300,30 @@ pub fn paint_color(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32, dark: bo
             // the frame in the text colour, the pencil in blue
             let sc = Stroke::new(1.35, c);
             p.add(Shape::line(
-                vec![at(0.56, 0.86), at(0.06, 0.86), at(0.06, 0.14), at(0.86, 0.14), at(0.86, 0.46)],
+                vec![
+                    at(0.56, 0.86),
+                    at(0.06, 0.86),
+                    at(0.06, 0.14),
+                    at(0.86, 0.14),
+                    at(0.86, 0.46),
+                ],
                 sc,
             ));
-            p.add(Shape::line(vec![at(0.06, 0.70), at(0.30, 0.48), at(0.46, 0.62)], sc));
+            p.add(Shape::line(
+                vec![at(0.06, 0.70), at(0.30, 0.48), at(0.46, 0.62)],
+                sc,
+            ));
             edit_pencil(p, r, s);
         }
         PIcon::Crop => {
-            p.add(Shape::line(vec![at(0.26, 0.02), at(0.26, 0.74), at(0.98, 0.74)], Stroke::new(1.35, c)));
-            p.add(Shape::line(vec![at(0.02, 0.26), at(0.74, 0.26), at(0.74, 0.98)], s));
+            p.add(Shape::line(
+                vec![at(0.26, 0.02), at(0.26, 0.74), at(0.98, 0.74)],
+                Stroke::new(1.35, c),
+            ));
+            p.add(Shape::line(
+                vec![at(0.02, 0.26), at(0.74, 0.26), at(0.74, 0.98)],
+                s,
+            ));
         }
         _ => paint(p, r, icon, c),
     }
@@ -296,7 +349,12 @@ pub fn button(ui: &mut Ui, icon: PIcon, tip: &str, active: bool) -> Response {
         if ui.is_enabled() {
             paint_color(ui.painter(), ir, icon, v.text_color(), v.dark_mode);
         } else {
-            paint(ui.painter(), ir, icon, v.weak_text_color().gamma_multiply(0.6));
+            paint(
+                ui.painter(),
+                ir,
+                icon,
+                v.weak_text_color().gamma_multiply(0.6),
+            );
         }
     }
     resp.on_hover_text(tip)
@@ -307,7 +365,10 @@ pub fn nav_button(ui: &Ui, rect: Rect, left: bool, id: &str) -> Response {
     let resp = ui.interact(rect, ui.scope_id().with(id), Sense::click());
     let v = ui.visuals();
     let (fill, fg) = if v.dark_mode {
-        (Color32::from_black_alpha(if resp.hovered() { 200 } else { 150 }), Color32::WHITE)
+        (
+            Color32::from_black_alpha(if resp.hovered() { 200 } else { 150 }),
+            Color32::WHITE,
+        )
     } else {
         (
             Color32::from_white_alpha(if resp.hovered() { 245 } else { 215 }),
@@ -330,7 +391,12 @@ pub fn nav_button(ui: &Ui, rect: Rect, left: bool, id: &str) -> Response {
 
 /// Draw a texture into `rect`, turned by `quarter` turns clockwise.
 pub fn photo(p: &egui::Painter, tex: egui::TextureId, rect: Rect, quarter: u8) {
-    let uv = [pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0)];
+    let uv = [
+        pos2(0.0, 0.0),
+        pos2(1.0, 0.0),
+        pos2(1.0, 1.0),
+        pos2(0.0, 1.0),
+    ];
     let corners = [
         rect.left_top(),
         rect.right_top(),
