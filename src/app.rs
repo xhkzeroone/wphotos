@@ -159,6 +159,9 @@ pub struct App {
     /// "Open with" list of the current photo: (path, apps).
     open_with: (Option<PathBuf>, Vec<DesktopApp>),
     copy_job: Option<Receiver<Result<egui::ColorImage, String>>>,
+    /// Lists of the start page (recent photos, Pictures folder) and when they were read.
+    start_data: Option<(Instant, crate::recent::StartData)>,
+    start_job: Option<Receiver<crate::recent::StartData>>,
     view_rect: Rect,
     strip_reveal: bool,
     /// Last pointer movement (the controls hide in full screen when it rests).
@@ -190,6 +193,76 @@ fn tilde(p: &Path) -> String {
     }
 }
 
+/// A photo on the start page: thumbnail and name.
+const START_TILE: Vec2 = vec2(140.0, 150.0);
+
+/// Icon, title, hint and the Open button of the start page.
+fn start_header(ui: &mut Ui, icon: f32, out: &mut Vec<Action>) {
+    ui.add(
+        egui::Image::new(egui::include_image!("../assets/wphotos.svg"))
+            .fit_to_exact_size(vec2(icon, icon)),
+    );
+    ui.add_space(12.0);
+    ui.label(RichText::new(tr!("start.title")).size(22.0).strong());
+    ui.add_space(6.0);
+    ui.label(RichText::new(tr!("start.hint")).color(ui.visuals().weak_text_color()));
+    ui.add_space(14.0);
+    let b = egui::Button::new(RichText::new(tr!("act.open")).color(Color32::WHITE).size(14.0))
+        .fill(w11ui::style::accent(ui.visuals()))
+        .min_size(vec2(140.0, 32.0));
+    if ui.add(b).clicked() {
+        out.push(Action::Open);
+    }
+}
+
+/// One photo of the start page; `true` when clicked.
+fn start_tile(ui: &mut Ui, p: &Path, key: (usize, usize)) -> bool {
+    let (rect, _) = ui.allocate_exact_size(START_TILE, Sense::hover());
+    if !ui.is_rect_visible(rect) {
+        return false;
+    }
+    let r = rect.shrink(4.0);
+    if ui.rect_contains_pointer(r) {
+        ui.painter()
+            .rect_filled(r, 6.0, ui.visuals().widgets.hovered.weak_bg_fill);
+    }
+    let img_rect = Rect::from_min_size(r.min + vec2(6.0, 6.0), vec2(r.width() - 12.0, 100.0));
+    // the whole photo, centred in its box (painted: no layout of its own in the wrapped row)
+    let img = egui::Image::new(file_uri(p)).corner_radius(4.0);
+    match img.load_for_size(ui.ctx(), img_rect.size()) {
+        Ok(egui::load::TexturePoll::Ready { texture }) => {
+            let k = (img_rect.width() / texture.size.x.max(1.0))
+                .min(img_rect.height() / texture.size.y.max(1.0));
+            img.paint_at(ui, Rect::from_center_size(img_rect.center(), texture.size * k));
+        }
+        _ => {
+            let c = ui.visuals().widgets.inactive.bg_fill;
+            ui.painter()
+                .rect_filled(img_rect.shrink2(vec2(20.0, 10.0)), 4.0, c);
+        }
+    }
+    let name = p
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut job = egui::text::LayoutJob::simple_singleline(
+        name,
+        egui::FontId::proportional(12.5),
+        ui.visuals().text_color(),
+    );
+    job.wrap = egui::text::TextWrapping::truncate_at_width(r.width() - 12.0);
+    let g = ui.painter().layout_job(job);
+    ui.painter().galley(
+        pos2(r.center().x - g.size().x / 2.0, img_rect.max.y + 8.0),
+        g,
+        ui.visuals().text_color(),
+    );
+    // after the image, so that the click and the tooltip are ours
+    ui.interact(r, Id::unique(("start_tile", key)), Sense::click())
+        .on_hover_text(tilde(p))
+        .clicked()
+}
+
 fn file_uri(p: &Path) -> String {
     // the image loaders of egui_extras and w11ui read the path as it is
     format!("file://{}", p.display())
@@ -218,6 +291,8 @@ impl App {
         let mut app = App {
             settings,
             tabs: vec![Tab::start()],
+            start_data: None,
+            start_job: None,
             active: 0,
             cache: Cache::new(ctx),
             instance,
@@ -301,6 +376,8 @@ impl App {
             self.error = Some(tr!("err.missing", p = tilde(&path)));
             return;
         }
+        crate::recent::add(&path);
+        self.start_data = None;
         if let Some(i) = self
             .tabs
             .iter()
@@ -1091,8 +1168,11 @@ impl App {
                     }
                 }
                 TabEvent::Close(i) => self.close_tab(&ctx, i),
-                // "+": a new tab is a photo chosen in the Open dialog
-                TabEvent::New => self.open_dialog(&ctx),
+                // "+": a new tab with the start page, as in the other apps with tabs
+                TabEvent::New => {
+                    self.tabs.push(Tab::start());
+                    self.activate(self.tabs.len() - 1);
+                }
                 TabEvent::Move(from, to) => {
                     if from < self.tabs.len() && to < self.tabs.len() {
                         let t = self.tabs.remove(from);
@@ -1418,27 +1498,78 @@ impl App {
     }
 
     fn start_page(&mut self, ui: &mut Ui, out: &mut Vec<Action>) {
-        let r = ui.max_rect();
-        let mut child = ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(Rect::from_center_size(r.center(), vec2(420.0, 300.0)))
-                .layout(egui::Layout::top_down(Align::Center)),
-        );
-        let ui = &mut child;
-        ui.add(
-            egui::Image::new(egui::include_image!("../assets/wphotos.svg"))
-                .fit_to_exact_size(vec2(96.0, 96.0)),
-        );
-        ui.add_space(14.0);
-        ui.label(RichText::new(tr!("start.title")).size(22.0).strong());
-        ui.add_space(6.0);
-        ui.label(RichText::new(tr!("start.hint")).color(ui.visuals().weak_text_color()));
-        ui.add_space(16.0);
-        let b = egui::Button::new(RichText::new(tr!("act.open")).color(Color32::WHITE).size(14.0))
-            .fill(w11ui::style::accent(ui.visuals()))
-            .min_size(vec2(140.0, 32.0));
-        if ui.add(b).clicked() {
-            out.push(Action::Open);
+        // the lists are read on a thread: again after a while, or after a photo was opened
+        if let Some(d) = self.start_job.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.start_data = Some((Instant::now(), d));
+            self.start_job = None;
+        }
+        let stale = self
+            .start_data
+            .as_ref()
+            .is_none_or(|(t, _)| t.elapsed() > Duration::from_secs(20));
+        if stale && self.start_job.is_none() {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let c = ui.ctx().clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(crate::recent::start_data());
+                c.request_repaint();
+            });
+            self.start_job = Some(rx);
+        }
+        let Some((_, data)) = self
+            .start_data
+            .as_ref()
+            .filter(|(_, d)| !d.recent.is_empty() || !d.pictures.is_empty())
+        else {
+            // nothing to show yet: only the invitation, in the middle
+            let r = ui.max_rect();
+            let mut child = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(Rect::from_center_size(r.center(), vec2(420.0, 300.0)))
+                    .layout(egui::Layout::top_down(Align::Center)),
+            );
+            start_header(&mut child, 96.0, out);
+            return;
+        };
+        let mut go = None;
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.add_space(28.0);
+                ui.vertical_centered(|ui| start_header(ui, 64.0, out));
+                ui.add_space(20.0);
+                // a column of whole tiles, in the middle of the window
+                let per_row = ((ui.available_width() - 48.0) / START_TILE.x).floor().clamp(1.0, 8.0);
+                let col_w = per_row * START_TILE.x;
+                let margin = ((ui.available_width() - col_w) / 2.0).max(0.0);
+                for (sec, title, list) in [
+                    (0, tr!("start.recent"), &data.recent),
+                    (1, tr!("start.pictures"), &data.pictures),
+                ] {
+                    if list.is_empty() {
+                        continue;
+                    }
+                    ui.horizontal(|ui| {
+                        ui.add_space(margin);
+                        ui.vertical(|ui| {
+                            ui.set_width(col_w);
+                            ui.label(RichText::new(title).strong().size(15.0));
+                            ui.add_space(6.0);
+                            ui.horizontal_wrapped(|ui| {
+                                ui.spacing_mut().item_spacing = Vec2::ZERO;
+                                for (i, p) in list.iter().enumerate() {
+                                    if start_tile(ui, p, (sec, i)) {
+                                        go = Some(p.clone());
+                                    }
+                                }
+                            });
+                        });
+                    });
+                    ui.add_space(18.0);
+                }
+            });
+        if let Some(p) = go {
+            self.open_path(&p);
         }
     }
 

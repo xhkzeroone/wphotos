@@ -38,6 +38,8 @@ act:
 start:
   title: Open a photo
   hint: Choose photos, or drop them on this window.
+  recent: Recent
+  pictures: Pictures folder
 info:
   title: File information
   dimensions: Dimensions

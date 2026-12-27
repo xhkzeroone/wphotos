@@ -12,6 +12,7 @@ mod folder;
 mod loader;
 mod menu;
 mod meta;
+mod recent;
 mod settings;
 
 /// Name of the runtime folder, config folder, app id and window class.

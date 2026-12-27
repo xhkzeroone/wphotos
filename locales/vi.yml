@@ -38,6 +38,8 @@ act:
 start:
   title: Mở một ảnh
   hint: Chọn ảnh, hoặc thả ảnh vào cửa sổ này.
+  recent: Gần đây
+  pictures: Thư mục Ảnh
 info:
   title: Thông tin tệp
   dimensions: Kích thước

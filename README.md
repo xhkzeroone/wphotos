@@ -54,6 +54,8 @@ xdg-mime default wphotos.desktop image/jpeg image/png
   *Open with* another installed app, Delete (moves it to the Trash, after asking; the question
   can be turned off), then shows the next photo.
 - Drop photos or folders on the window to open them.
+- "+" opens a new tab with the start page: the Open button, the photos opened lately and the
+  newest photos of the Pictures folder (click one to see it).
 - Tabs can be dragged to another wphotos window, or out of the window to get a window of
   their own.
 - A photo changed on disk is shown again; a folder that changes updates the filmstrip.
@@ -81,7 +83,8 @@ xdg-mime default wphotos.desktop image/jpeg image/png
 - Rotating turns the photo on the screen; the file is not changed.
 - Photos larger than the GPU's texture limit (often 8192 or 16384 pixels) are scaled down for
   the screen; the info panel shows the real size, and Copy copies the full-size photo.
-- Settings are in `~/.config/wphotos/settings.json`.
+- Settings are in `~/.config/wphotos/settings.json`, the photos opened lately in
+  `~/.config/wphotos/recent.json`.
 
 ## License
 GPL-3.0-or-later.
