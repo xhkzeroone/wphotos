@@ -441,10 +441,12 @@ impl App {
         if i >= self.tabs.len() || self.tabs.len() < 2 {
             return;
         }
-        let Some(p) = self.tabs[i].path.clone() else {
-            return;
+        // a start page: a new window shows one too
+        let r = match &self.tabs[i].path {
+            Some(p) => spawn_self(&[crate::NEW_WINDOW_ARG.as_ref(), p.as_os_str()]),
+            None => spawn_self(&[crate::NEW_WINDOW_ARG.as_ref()]),
         };
-        if let Err(e) = spawn_self(&[crate::NEW_WINDOW_ARG.as_ref(), p.as_os_str()]) {
+        if let Err(e) = r {
             eprintln!("tear off: {e}");
             return;
         }
@@ -456,6 +458,14 @@ impl App {
         let find = |tabs: &[Tab], id: &str| tabs.iter().position(|t| t.id == id);
         match o {
             Outcome::Received { at, payload } => {
+                // an empty path is a start page
+                if payload.is_empty() {
+                    let at = at.min(self.tabs.len());
+                    self.tabs.insert(at, Tab::start());
+                    self.activate(at);
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    return;
+                }
                 let p = PathBuf::from(payload);
                 if !p.is_file() {
                     return;
@@ -1113,7 +1123,13 @@ impl App {
         let tabs = &self.tabs;
         let out = self.tabdrag.tick(ctx, self.dnd.as_mut(), |id| {
             let t = tabs.iter().find(|t| t.id == id)?;
-            t.path.as_ref().map(|p| p.to_string_lossy().into_owned())
+            // the start page travels as an empty path
+            Some(
+                t.path
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            )
         });
         if let Some(o) = out {
             self.tab_outcome(ctx, o);
@@ -1184,7 +1200,6 @@ impl App {
                     let id = self
                         .tabs
                         .get(i)
-                        .filter(|t| t.path.is_some())
                         .map(|t| t.id.clone());
                     if let Some(id) = id {
                         if let Some(o) = self.tabdrag.begin(&ctx, self.dnd.as_ref(), id) {
