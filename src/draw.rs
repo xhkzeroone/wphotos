@@ -155,6 +155,49 @@ pub fn paint(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32) {
     }
 }
 
+/// Two tones like the tool bars of Windows 11 (as `w11ui::icons::paint_color`): the main
+/// stroke in `c`, one part in blue. A disabled button is painted with [`paint`].
+pub fn paint_color(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32, dark: bool) {
+    let blue = w11ui::icons::tone_blue(dark);
+    let s = Stroke::new(1.35, blue);
+    let at = |x: f32, y: f32| pos2(r.min.x + x * r.width(), r.min.y + y * r.height());
+    match icon {
+        PIcon::W(i) => w11ui::icons::paint_color(p, r, i, c, dark),
+        PIcon::RotateLeft | PIcon::RotateRight => {
+            paint(p, r, icon, c);
+            // the arrow head in blue, over the one just painted
+            let left = icon == PIcon::RotateLeft;
+            let m = |x: f32| if left { x } else { 1.0 - x };
+            p.add(Shape::line(
+                vec![at(m(0.62), 0.04), at(m(0.44), 0.20), at(m(0.62), 0.36)],
+                Stroke::new(1.6, blue),
+            ));
+        }
+        PIcon::ZoomIn | PIcon::ZoomOut => {
+            let ring: Vec<Pos2> = (0..=28)
+                .map(|i| {
+                    let a = 2.0 * std::f32::consts::PI * i as f32 / 28.0;
+                    at(0.42 + 0.32 * a.cos(), 0.42 + 0.32 * a.sin())
+                })
+                .collect();
+            p.add(Shape::closed_line(ring, Stroke::new(1.35, c)));
+            p.line_segment([at(0.66, 0.66), at(0.94, 0.94)], Stroke::new(1.8, c));
+            p.line_segment([at(0.27, 0.42), at(0.57, 0.42)], s);
+            if icon == PIcon::ZoomIn {
+                p.line_segment([at(0.42, 0.27), at(0.42, 0.57)], s);
+            }
+        }
+        PIcon::Play => {
+            p.add(Shape::convex_polygon(
+                vec![at(0.24, 0.12), at(0.86, 0.5), at(0.24, 0.88)],
+                blue.gamma_multiply(if dark { 0.25 } else { 0.18 }),
+                s,
+            ));
+        }
+        _ => paint(p, r, icon, c),
+    }
+}
+
 /// Icon-only button of the tool bars. `active`: a toggle that is on.
 pub fn button(ui: &mut Ui, icon: PIcon, tip: &str, active: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(34.0, 30.0), Sense::click());
@@ -171,17 +214,12 @@ pub fn button(ui: &mut Ui, icon: PIcon, tip: &str, active: bool) -> Response {
             ui.painter()
                 .rect_filled(rect, 5.0, v.widgets.hovered.weak_bg_fill);
         }
-        let col = if ui.is_enabled() {
-            v.text_color()
+        let ir = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
+        if ui.is_enabled() {
+            paint_color(ui.painter(), ir, icon, v.text_color(), v.dark_mode);
         } else {
-            v.weak_text_color().gamma_multiply(0.6)
-        };
-        paint(
-            ui.painter(),
-            Rect::from_center_size(rect.center(), vec2(16.0, 16.0)),
-            icon,
-            col,
-        );
+            paint(ui.painter(), ir, icon, v.weak_text_color().gamma_multiply(0.6));
+        }
     }
     resp.on_hover_text(tip)
 }
