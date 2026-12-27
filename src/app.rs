@@ -149,6 +149,8 @@ pub struct App {
     first_frame: bool,
     pending: Vec<Action>,
     file_dlg: Option<dialogs::Pending>,
+    /// Main window, for opening file dialogs as its child.
+    window: Option<w11ui::filechooser::WindowRef>,
     error: Option<String>,
     about: bool,
     /// Photo waiting for "Move to Trash?".
@@ -307,6 +309,7 @@ impl App {
             first_frame: true,
             pending: vec![],
             file_dlg: None,
+            window: None,
             error: None,
             about: false,
             confirm_delete: None,
@@ -556,12 +559,12 @@ impl App {
                 let pics = home().join("Pictures");
                 if pics.is_dir() { pics } else { home() }
             });
-        self.file_dlg = Some(dialogs::open(ctx, &start, &tr!("act.open")));
+        self.file_dlg = Some(dialogs::open(ctx, &start, &tr!("act.open"), self.window));
     }
 
-    fn poll_file_dialog(&mut self) {
-        let Some(p) = &self.file_dlg else { return };
-        let Some(paths) = p.poll() else { return };
+    fn poll_file_dialog(&mut self, ctx: &egui::Context) {
+        let Some(p) = &mut self.file_dlg else { return };
+        let Some(paths) = p.poll(ctx) else { return };
         self.file_dlg = None;
         for f in paths {
             self.open_path(&f);
@@ -1065,7 +1068,8 @@ impl eframe::App for App {
             }
         }
         self.handle_drops(&ctx);
-        self.poll_file_dialog();
+        self.window = w11ui::filechooser::WindowRef::from_frame(frame);
+        self.poll_file_dialog(&ctx);
         self.poll_copy(&ctx);
         for a in std::mem::take(&mut self.pending) {
             self.run(&ctx, a);
