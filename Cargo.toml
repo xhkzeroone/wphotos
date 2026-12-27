@@ -1,0 +1,24 @@
+[package]
+name = "wphotos"
+version = "0.1.0"
+edition = "2024"
+description = "Windows 11 style photo viewer for Linux (egui), one tab per photo"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/xhkzeroone/wphotos"
+
+[[bin]]
+name = "wphotos"
+path = "src/main.rs"
+
+[dependencies]
+w11ui = { path = "w11ui" }
+eframe = "0.38.1"
+egui = "0.38.1"
+rust-i18n = "3"
+libc = "0.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico", "tiff"] }
+resvg = "0.50"
+kamadak-exif = "0.6"
+trash = "5"

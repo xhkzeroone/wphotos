@@ -1,0 +1,85 @@
+app:
+  name: Photos
+  title: "%{name} - Photos"
+tab:
+  start: Photos
+menu:
+  file: File
+  edit: Edit
+  view: View
+  help: Help
+  language: Language
+act:
+  open: Open…
+  new_window: New window
+  open_with: Open with
+  no_apps: No other apps
+  open_folder: Open containing folder
+  delete: Delete
+  close_tab: Close tab
+  close_window: Close window
+  copy: Copy
+  copy_path: Copy file path
+  rotate_left: Rotate left
+  rotate_right: Rotate right
+  prev: Previous
+  next: Next
+  zoom_in: Zoom in
+  zoom_out: Zoom out
+  fit: Fit to window
+  actual: Actual size (100 %)
+  filmstrip: Filmstrip
+  info: File information
+  fullscreen: Full screen
+  stop_slideshow: Stop the slideshow
+  exit_fullscreen: Exit full screen
+  slideshow: Slideshow
+  about: About Photos
+start:
+  title: Open a photo
+  hint: Choose photos, or drop them on this window.
+info:
+  title: File information
+  dimensions: Dimensions
+  type: Type
+  animated: "%{f}, animated (%{n} frames)"
+  size: Size
+  modified: Modified
+  folder: Folder
+  camera: Camera
+exif:
+  taken: Date taken
+  camera: Camera
+  lens: Lens
+  exposure: Exposure time
+  aperture: Aperture
+  iso: ISO speed
+  focal: Focal length
+  gps: Location
+delete:
+  title: Delete
+  question: Move this photo to the Trash?
+  text: "\"%{name}\" will be moved to the Trash. You can restore it from there."
+  dont_ask: Don't ask me again
+  ok: Delete
+toast:
+  trashed: "Moved \"%{name}\" to the Trash"
+  copied: Photo copied
+  path_copied: File path copied
+dlg:
+  ok: OK
+  cancel: Cancel
+  filter_images: Photos
+  filter_all: All files
+err:
+  format: Unknown image format
+  cannot_show: This photo can't be shown
+  no_photos: "There are no photos in %{p}"
+  missing: "%{p} does not exist"
+  trash: "Could not move %{p} to the Trash: %{e}"
+  launch: "Could not start %{app}: %{e}"
+about:
+  title: About Photos
+  version: "Version %{v}"
+  desc: A Windows 11 style photo viewer for KDE Plasma.
+  license: GPL-3.0-or-later

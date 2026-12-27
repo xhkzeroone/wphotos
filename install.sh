@@ -1,0 +1,22 @@
+#!/bin/sh
+# Install wphotos for the current user only (nothing outside $HOME):
+#   ~/.local/bin/wphotos, its .desktop file and icon.
+# It offers itself for images ("Open with") but does not make itself the default app.
+# Usage: ./install.sh
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here"
+cargo build --release
+bin="${XDG_BIN_HOME:-$HOME/.local/bin}"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$bin" "$data/applications" "$data/icons/hicolor/scalable/apps"
+install -m 755 target/release/wphotos "$bin/wphotos"
+# absolute Exec path: works even when ~/.local/bin is not in the PATH of Plasma
+sed "s|^Exec=wphotos|Exec=$bin/wphotos|" "$here/assets/wphotos.desktop" > "$data/applications/wphotos.desktop"
+chmod 644 "$data/applications/wphotos.desktop"
+install -m 644 "$here/assets/wphotos.svg" "$data/icons/hicolor/scalable/apps/wphotos.svg"
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$data/icons/hicolor" 2>/dev/null || true
+command -v update-desktop-database >/dev/null && update-desktop-database "$data/applications" || true
+# refresh KDE's app cache so the launcher sees it at once
+command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1 || true
+echo "Installed: $bin/wphotos"

@@ -1,0 +1,85 @@
+app:
+  name: Ảnh
+  title: "%{name} - Ảnh"
+tab:
+  start: Ảnh
+menu:
+  file: Tệp
+  edit: Sửa
+  view: Xem
+  help: Trợ giúp
+  language: Ngôn ngữ
+act:
+  open: Mở…
+  new_window: Cửa sổ mới
+  open_with: Mở bằng
+  no_apps: Không có ứng dụng khác
+  open_folder: Mở thư mục chứa ảnh
+  delete: Xoá
+  close_tab: Đóng tab
+  close_window: Đóng cửa sổ
+  copy: Sao chép
+  copy_path: Sao chép đường dẫn
+  rotate_left: Xoay trái
+  rotate_right: Xoay phải
+  prev: Ảnh trước
+  next: Ảnh sau
+  zoom_in: Phóng to
+  zoom_out: Thu nhỏ
+  fit: Vừa cửa sổ
+  actual: Kích thước thật (100 %)
+  filmstrip: Dải ảnh
+  info: Thông tin tệp
+  fullscreen: Toàn màn hình
+  stop_slideshow: Dừng trình chiếu
+  exit_fullscreen: Thoát toàn màn hình
+  slideshow: Trình chiếu
+  about: Giới thiệu Ảnh
+start:
+  title: Mở một ảnh
+  hint: Chọn ảnh, hoặc thả ảnh vào cửa sổ này.
+info:
+  title: Thông tin tệp
+  dimensions: Kích thước
+  type: Định dạng
+  animated: "%{f}, ảnh động (%{n} khung hình)"
+  size: Dung lượng
+  modified: Ngày sửa
+  folder: Thư mục
+  camera: Máy ảnh
+exif:
+  taken: Ngày chụp
+  camera: Máy ảnh
+  lens: Ống kính
+  exposure: Tốc độ màn trập
+  aperture: Khẩu độ
+  iso: ISO
+  focal: Tiêu cự
+  gps: Vị trí
+delete:
+  title: Xoá
+  question: Chuyển ảnh này vào Thùng rác?
+  text: "\"%{name}\" sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục lại từ đó."
+  dont_ask: Không hỏi lại
+  ok: Xoá
+toast:
+  trashed: "Đã chuyển \"%{name}\" vào Thùng rác"
+  copied: Đã sao chép ảnh
+  path_copied: Đã sao chép đường dẫn
+dlg:
+  ok: OK
+  cancel: Huỷ
+  filter_images: Ảnh
+  filter_all: Mọi tệp
+err:
+  format: Không nhận ra định dạng ảnh
+  cannot_show: Không hiển thị được ảnh này
+  no_photos: "Không có ảnh nào trong %{p}"
+  missing: "%{p} không tồn tại"
+  trash: "Không chuyển được %{p} vào Thùng rác: %{e}"
+  launch: "Không mở được %{app}: %{e}"
+about:
+  title: Giới thiệu Ảnh
+  version: "Phiên bản %{v}"
+  desc: Trình xem ảnh kiểu Windows 11 cho KDE Plasma.
+  license: GPL-3.0-or-later

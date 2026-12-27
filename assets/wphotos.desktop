@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+Name[vi]=Ảnh
+GenericName=Photo Viewer
+GenericName[vi]=Trình xem ảnh
+Comment=View photos, one tab per photo
+Comment[vi]=Xem ảnh, mỗi ảnh một tab
+Exec=wphotos %F
+Icon=wphotos
+Terminal=false
+StartupNotify=true
+StartupWMClass=wphotos
+Categories=Graphics;Viewer;2DGraphics;RasterGraphics;
+Keywords=photo;picture;image;viewer;slideshow;gif;svg;ảnh;
+MimeType=image/png;image/jpeg;image/gif;image/webp;image/bmp;image/x-bmp;image/x-ms-bmp;image/vnd.microsoft.icon;image/x-icon;image/tiff;image/svg+xml;image/svg+xml-compressed;image/apng;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New window
+Name[vi]=Cửa sổ mới
+Exec=wphotos --new-window

@@ -1,0 +1,235 @@
+//! Line icons of the viewer that w11ui does not have, the photo itself, and small widgets.
+
+use egui::{Color32, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, pos2, vec2};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PIcon {
+    RotateLeft,
+    RotateRight,
+    ZoomIn,
+    ZoomOut,
+    Fit,
+    Actual,
+    Fullscreen,
+    ExitFullscreen,
+    Play,
+    Filmstrip,
+    ChevronLeft,
+    ChevronRight,
+    W(w11ui::icons::Icon),
+}
+
+pub fn paint(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32) {
+    let s = Stroke::new(1.35, c);
+    let at = |x: f32, y: f32| pos2(r.min.x + x * r.width(), r.min.y + y * r.height());
+    let ring = |cx: f32, cy: f32, rad: f32, a0: f32, a1: f32| -> Vec<Pos2> {
+        (0..=28)
+            .map(|i| {
+                let a = a0 + (a1 - a0) * i as f32 / 28.0;
+                at(cx + rad * a.cos(), cy + rad * a.sin())
+            })
+            .collect()
+    };
+    use std::f32::consts::PI;
+    match icon {
+        PIcon::RotateLeft | PIcon::RotateRight => {
+            // an open circle with an arrow head at its top end
+            let left = icon == PIcon::RotateLeft;
+            let m = |x: f32| if left { x } else { 1.0 - x };
+            let pts: Vec<Pos2> = (0..=28)
+                .map(|i| {
+                    let a = -PI * 0.5 + 1.6 * PI * i as f32 / 28.0;
+                    at(m(0.54 + 0.36 * a.cos()), 0.56 + 0.36 * a.sin())
+                })
+                .collect();
+            p.add(Shape::line(pts, s));
+            // head at (0.54, 0.20), pointing outwards
+            p.add(Shape::line(
+                vec![at(m(0.62), 0.04), at(m(0.44), 0.20), at(m(0.62), 0.36)],
+                s,
+            ));
+        }
+        PIcon::ZoomIn | PIcon::ZoomOut => {
+            p.add(Shape::closed_line(ring(0.42, 0.42, 0.32, 0.0, 2.0 * PI), s));
+            p.line_segment([at(0.66, 0.66), at(0.94, 0.94)], Stroke::new(1.8, c));
+            p.line_segment([at(0.27, 0.42), at(0.57, 0.42)], s);
+            if icon == PIcon::ZoomIn {
+                p.line_segment([at(0.42, 0.27), at(0.42, 0.57)], s);
+            }
+        }
+        PIcon::Fit => {
+            for (x, y, dx, dy) in [
+                (0.06, 0.06, 1.0, 1.0),
+                (0.94, 0.06, -1.0, 1.0),
+                (0.06, 0.94, 1.0, -1.0),
+                (0.94, 0.94, -1.0, -1.0),
+            ] {
+                p.add(Shape::line(
+                    vec![at(x, y + dy * 0.3), at(x, y), at(x + dx * 0.3, y)],
+                    s,
+                ));
+            }
+            p.rect_stroke(
+                Rect::from_min_max(at(0.3, 0.32), at(0.7, 0.68)),
+                1.5,
+                s,
+                egui::StrokeKind::Middle,
+            );
+        }
+        PIcon::Actual => {
+            p.rect_stroke(
+                Rect::from_min_max(at(0.02, 0.14), at(0.98, 0.86)),
+                2.0,
+                s,
+                egui::StrokeKind::Middle,
+            );
+            p.text(
+                r.center(),
+                egui::Align2::CENTER_CENTER,
+                "1:1",
+                egui::FontId::proportional(r.height() * 0.5),
+                c,
+            );
+        }
+        PIcon::Fullscreen | PIcon::ExitFullscreen => {
+            let out = icon == PIcon::Fullscreen;
+            for (x, y, dx, dy) in [
+                (0.08, 0.08, 1.0, 1.0),
+                (0.92, 0.08, -1.0, 1.0),
+                (0.08, 0.92, 1.0, -1.0),
+                (0.92, 0.92, -1.0, -1.0),
+            ] {
+                let (cx, cy) = if out {
+                    (x, y)
+                } else {
+                    (x + dx * 0.3, y + dy * 0.3)
+                };
+                // corner bracket at (cx, cy) opening towards the inside (out) or outside
+                let k = if out { 1.0 } else { -1.0 };
+                p.add(Shape::line(
+                    vec![
+                        at(cx, cy + k * dy * 0.28),
+                        at(cx, cy),
+                        at(cx + k * dx * 0.28, cy),
+                    ],
+                    s,
+                ));
+            }
+        }
+        PIcon::Play => {
+            p.add(Shape::convex_polygon(
+                vec![at(0.24, 0.12), at(0.86, 0.5), at(0.24, 0.88)],
+                Color32::TRANSPARENT,
+                s,
+            ));
+        }
+        PIcon::Filmstrip => {
+            p.rect_stroke(
+                Rect::from_min_max(at(0.06, 0.08), at(0.94, 0.6)),
+                1.5,
+                s,
+                egui::StrokeKind::Middle,
+            );
+            for x in [0.06, 0.38, 0.70] {
+                p.rect_stroke(
+                    Rect::from_min_max(at(x, 0.72), at(x + 0.24, 0.94)),
+                    1.0,
+                    s,
+                    egui::StrokeKind::Middle,
+                );
+            }
+        }
+        PIcon::ChevronLeft => {
+            p.add(Shape::line(
+                vec![at(0.64, 0.16), at(0.30, 0.5), at(0.64, 0.84)],
+                Stroke::new(1.6, c),
+            ));
+        }
+        PIcon::ChevronRight => {
+            p.add(Shape::line(
+                vec![at(0.36, 0.16), at(0.70, 0.5), at(0.36, 0.84)],
+                Stroke::new(1.6, c),
+            ));
+        }
+        PIcon::W(i) => w11ui::icons::paint(p, r, i, c),
+    }
+}
+
+/// Icon-only button of the tool bars. `active`: a toggle that is on.
+pub fn button(ui: &mut Ui, icon: PIcon, tip: &str, active: bool) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(34.0, 30.0), Sense::click());
+    if ui.is_rect_visible(rect) {
+        let v = ui.visuals();
+        let accent = w11ui::style::accent(v);
+        if active {
+            ui.painter().rect_filled(
+                rect,
+                5.0,
+                accent.gamma_multiply(if v.dark_mode { 0.30 } else { 0.16 }),
+            );
+        } else if resp.hovered() || resp.is_pointer_button_down_on() {
+            ui.painter()
+                .rect_filled(rect, 5.0, v.widgets.hovered.weak_bg_fill);
+        }
+        let col = if ui.is_enabled() {
+            v.text_color()
+        } else {
+            v.weak_text_color().gamma_multiply(0.6)
+        };
+        paint(
+            ui.painter(),
+            Rect::from_center_size(rect.center(), vec2(16.0, 16.0)),
+            icon,
+            col,
+        );
+    }
+    resp.on_hover_text(tip)
+}
+
+/// Round "previous / next" button floating over the photo.
+pub fn nav_button(ui: &Ui, rect: Rect, left: bool, id: &str) -> Response {
+    let resp = ui.interact(rect, ui.scope_id().with(id), Sense::click());
+    let v = ui.visuals();
+    let (fill, fg) = if v.dark_mode {
+        (Color32::from_black_alpha(if resp.hovered() { 200 } else { 150 }), Color32::WHITE)
+    } else {
+        (
+            Color32::from_white_alpha(if resp.hovered() { 245 } else { 215 }),
+            Color32::from_gray(30),
+        )
+    };
+    ui.painter().rect_filled(rect, 6.0, fill);
+    paint(
+        ui.painter(),
+        Rect::from_center_size(rect.center(), vec2(14.0, 14.0)),
+        if left {
+            PIcon::ChevronLeft
+        } else {
+            PIcon::ChevronRight
+        },
+        fg,
+    );
+    resp
+}
+
+/// Draw a texture into `rect`, turned by `quarter` turns clockwise.
+pub fn photo(p: &egui::Painter, tex: egui::TextureId, rect: Rect, quarter: u8) {
+    let uv = [pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0)];
+    let corners = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.right_bottom(),
+        rect.left_bottom(),
+    ];
+    let mut mesh = egui::Mesh::with_texture(tex);
+    for (i, c) in corners.iter().enumerate() {
+        mesh.vertices.push(egui::epaint::Vertex {
+            pos: *c,
+            uv: uv[(i + 4 - quarter as usize % 4) % 4],
+            color: Color32::WHITE,
+        });
+    }
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    p.add(Shape::mesh(mesh));
+}
