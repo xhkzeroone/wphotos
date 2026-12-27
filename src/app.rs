@@ -1046,8 +1046,12 @@ impl eframe::App for App {
         self.dialogs(&ctx);
         self.pending.extend(out);
 
-        if let Some(m) = &mut self.menu {
-            m.set(menu::global(&menus));
+        // built again: this frame may have changed the tab (a click on the tab bar)
+        if self.menu.is_some() {
+            let menus = menu::build(&self.menu_state());
+            if let Some(m) = &mut self.menu {
+                m.set(menu::global(&menus));
+            }
         }
         // decode the neighbours ahead
         if let Some(t) = self.tabs.get(self.active) {
