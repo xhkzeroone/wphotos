@@ -10,6 +10,7 @@ menu:
   help: Help
   language: Language
 act:
+  edit: Edit image
   open: Open…
   new_window: New window
   open_with: Open with
@@ -65,6 +66,8 @@ delete:
   dont_ask: Don't ask me again
   ok: Delete
 toast:
+  saved: Saved
+  saved_copy: "Saved as \"%{name}\""
   trashed: "Moved \"%{name}\" to the Trash"
   copied: Photo copied
   path_copied: File path copied
@@ -74,6 +77,7 @@ dlg:
   filter_images: Photos
   filter_all: All files
 err:
+  save: "Could not save the photo: %{e}"
   format: Unknown image format
   cannot_show: This photo can't be shown
   no_photos: "There are no photos in %{p}"
@@ -85,3 +89,48 @@ about:
   version: "Version %{v}"
   desc: A Windows 11 style photo viewer for KDE Plasma.
   license: GPL-3.0-or-later
+edit:
+  crop: Crop
+  adjust: Adjustment
+  filter: Filter
+  undo: Undo
+  redo: Redo
+  reset: Reset
+  save: Save
+  save_copy: Save as copy
+  close: Close
+  aspect: Aspect ratio
+  free: Free
+  original: Original
+  rotate_flip: Rotate and flip
+  flip_h: Flip horizontally
+  flip_v: Flip vertically
+  reset_crop: Reset crop
+  light: Light
+  colour: Colour
+  brightness: Brightness
+  exposure: Exposure
+  contrast: Contrast
+  highlights: Highlights
+  shadows: Shadows
+  vignette: Vignette
+  saturation: Saturation
+  warmth: Warmth
+  tint: Tint
+  reset_adjust: Reset adjustments
+  intensity: Intensity
+  f_original: Original
+  f_vivid: Vivid
+  f_punch: Punch
+  f_warm: Warm
+  f_cool: Cool
+  f_fade: Fade
+  f_vintage: Vintage
+  f_mono: Mono
+  f_noir: Noir
+  f_sepia: Sepia
+  saving: Saving…
+  copy_suffix: edited
+  close_title: Save changes?
+  close_text: "Your edits to \"%{name}\" are not saved yet."
+  dont_save: Don't save

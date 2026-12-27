@@ -8,6 +8,7 @@ macro_rules! tr {
 mod app;
 mod dialogs;
 mod draw;
+mod edit;
 mod folder;
 mod loader;
 mod menu;

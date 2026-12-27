@@ -46,6 +46,12 @@ xdg-mime default wphotos.desktop image/jpeg image/png
   of the folder, Home / End to the first / last one. The filmstrip at the bottom shows the
   folder; click a photo to show it. Photos next to the current one are decoded ahead.
 - Rotate left / right (Ctrl+L, Ctrl+R).
+- Edit (Ctrl+E), as in the Photos app of Windows 11: **Crop** (drag the frame or its corners;
+  free or a fixed aspect ratio), rotate and flip; **Adjustment**: brightness, exposure,
+  contrast, highlights, shadows, vignette, saturation, warmth, tint; **Filter**: ten looks with
+  an intensity slider. Undo / Redo (Ctrl+Z, Ctrl+Y), *Save* over the file (Ctrl+S) or *Save as
+  copy* next to it (Ctrl+Shift+S, `photo (edited).jpg`). Still photos only (not SVG or
+  animations).
 - Full screen (F11), and a slideshow (F5) through the folder; Esc leaves both.
 - File information (I, or Alt+Enter): size in pixels, type, file size, modified date, folder;
   from the EXIF data the date taken, camera, lens, exposure, aperture, ISO, focal length and
@@ -71,6 +77,7 @@ xdg-mime default wphotos.desktop image/jpeg image/png
 | Ctrl + / Ctrl − / Ctrl + wheel | Zoom |
 | Ctrl+0 / Ctrl+1 | Fit to window / actual size |
 | Ctrl+L / Ctrl+R | Rotate left / right |
+| Ctrl+E | Edit: then Ctrl+Z / Ctrl+Y undo / redo, Ctrl+S save, Ctrl+Shift+S save as copy, Esc close |
 | I, Alt+Enter | File information |
 | F11 / F5 / Esc | Full screen / slideshow / leave them |
 | Ctrl+C / Ctrl+Shift+C | Copy the photo / its path |
@@ -80,7 +87,9 @@ xdg-mime default wphotos.desktop image/jpeg image/png
 | Ctrl+Tab, Ctrl+Page Up/Down | Next / previous tab |
 
 ## Notes
-- Rotating turns the photo on the screen; the file is not changed.
+- Rotating turns the photo on the screen; the file is not changed (rotate in Edit to save it).
+- Saving an edit writes the pixels only: the EXIF data (camera, date taken, location) is not
+  kept in the file written. JPEG is written at quality 92.
 - Photos larger than the GPU's texture limit (often 8192 or 16384 pixels) are scaled down for
   the screen; the info panel shows the real size, and Copy copies the full-size photo.
 - Settings are in `~/.config/wphotos/settings.json`, the photos opened lately in

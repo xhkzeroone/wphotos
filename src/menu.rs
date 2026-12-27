@@ -31,10 +31,16 @@ pub enum Action {
     About,
     NextTab,
     PrevTab,
+    /// Into the edit mode (crop, adjustments, filters).
+    Edit,
 }
 
 pub struct MenuState {
     pub has_photo: bool,
+    /// The edit mode is open (the viewer's commands wait).
+    pub editing: bool,
+    /// The photo can be edited (a still photo of a kind that can be written).
+    pub can_edit: bool,
     pub open_with: Vec<String>,
     pub filmstrip: bool,
     pub info: bool,
@@ -122,7 +128,7 @@ pub fn open_with(st: &MenuState) -> Entry {
 
 pub fn build(st: &MenuState) -> Vec<(String, Vec<Entry>)> {
     use Action::*;
-    let p = st.has_photo;
+    let p = st.has_photo && !st.editing;
     let file = vec![
         item(tr!("act.open"), Open, &["Control", "o"], "document-open"),
         item(
@@ -157,6 +163,9 @@ pub fn build(st: &MenuState) -> Vec<(String, Vec<Entry>)> {
         ),
     ];
     let edit = vec![
+        item(tr!("act.edit"), Edit, &["Control", "e"], "document-edit")
+            .enabled(p && st.can_edit),
+        Entry::Sep,
         item(tr!("act.copy"), CopyImage, &["Control", "c"], "edit-copy").enabled(p),
         item(
             tr!("act.copy_path"),

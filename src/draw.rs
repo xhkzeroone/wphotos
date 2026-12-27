@@ -16,6 +16,17 @@ pub enum PIcon {
     Filmstrip,
     ChevronLeft,
     ChevronRight,
+    /// A photo with a pencil: the edit mode.
+    Edit,
+    Crop,
+    Undo,
+    Redo,
+    FlipH,
+    FlipV,
+    /// Sliders: the adjustments.
+    Adjust,
+    /// Three circles: the filters.
+    Filter,
     W(w11ui::icons::Icon),
 }
 
@@ -151,8 +162,61 @@ pub fn paint(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32) {
                 Stroke::new(1.6, c),
             ));
         }
+        PIcon::Edit => {
+            // a photo (frame, hill) and a pencil across its corner
+            p.add(Shape::line(
+                vec![at(0.56, 0.86), at(0.06, 0.86), at(0.06, 0.14), at(0.86, 0.14), at(0.86, 0.46)],
+                s,
+            ));
+            p.add(Shape::line(vec![at(0.06, 0.70), at(0.30, 0.48), at(0.46, 0.62)], s));
+            edit_pencil(p, r, s);
+        }
+        PIcon::Crop => {
+            p.add(Shape::line(vec![at(0.26, 0.02), at(0.26, 0.74), at(0.98, 0.74)], s));
+            p.add(Shape::line(vec![at(0.02, 0.26), at(0.74, 0.26), at(0.74, 0.98)], s));
+        }
+        PIcon::Undo | PIcon::Redo => {
+            // hook: along the top to the left, round the right side, back along the bottom
+            let m = |x: f32| if icon == PIcon::Undo { x } else { 1.0 - x };
+            let mut pts = vec![at(m(0.14), 0.30)];
+            pts.extend((0..=20).map(|i| {
+                let a = -PI * 0.5 + PI * i as f32 / 20.0;
+                at(m(0.62 + 0.25 * a.cos()), 0.55 + 0.25 * a.sin())
+            }));
+            pts.push(at(m(0.40), 0.80));
+            p.add(Shape::line(pts, s));
+            p.add(Shape::line(vec![at(m(0.32), 0.12), at(m(0.14), 0.30), at(m(0.32), 0.48)], s));
+        }
+        PIcon::FlipH | PIcon::FlipV => {
+            let t = |x: f32, y: f32| if icon == PIcon::FlipH { at(x, y) } else { at(y, x) };
+            p.add(Shape::convex_polygon(vec![t(0.06, 0.80), t(0.40, 0.20), t(0.40, 0.80)], Color32::TRANSPARENT, s));
+            p.add(Shape::convex_polygon(vec![t(0.60, 0.20), t(0.94, 0.80), t(0.60, 0.80)], Color32::TRANSPARENT, s));
+            for k in 0..5 {
+                let y = 0.04 + k as f32 * 0.2;
+                p.line_segment([t(0.5, y), t(0.5, y + 0.1)], s);
+            }
+        }
+        PIcon::Adjust => {
+            for (y, x) in [(0.22, 0.66), (0.50, 0.32), (0.78, 0.58)] {
+                p.line_segment([at(0.04, y), at(0.96, y)], s);
+                p.circle(at(x, y), r.width() * 0.10, Color32::TRANSPARENT, s);
+            }
+        }
+        PIcon::Filter => {
+            for (x, y) in [(0.36, 0.36), (0.64, 0.36), (0.50, 0.62)] {
+                p.circle_stroke(at(x, y), r.width() * 0.25, s);
+            }
+        }
         PIcon::W(i) => w11ui::icons::paint(p, r, i, c),
     }
+}
+
+fn edit_pencil(p: &egui::Painter, r: Rect, s: Stroke) {
+    let at = |x: f32, y: f32| pos2(r.min.x + x * r.width(), r.min.y + y * r.height());
+    p.add(Shape::closed_line(
+        vec![at(0.62, 0.98), at(0.64, 0.84), at(0.90, 0.58), at(1.02, 0.70), at(0.76, 0.96)],
+        s,
+    ));
 }
 
 /// Two tones like the tool bars of Windows 11 (as `w11ui::icons::paint_color`): the main
@@ -193,6 +257,20 @@ pub fn paint_color(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32, dark: bo
                 blue.gamma_multiply(if dark { 0.25 } else { 0.18 }),
                 s,
             ));
+        }
+        PIcon::Edit => {
+            // the frame in the text colour, the pencil in blue
+            let sc = Stroke::new(1.35, c);
+            p.add(Shape::line(
+                vec![at(0.56, 0.86), at(0.06, 0.86), at(0.06, 0.14), at(0.86, 0.14), at(0.86, 0.46)],
+                sc,
+            ));
+            p.add(Shape::line(vec![at(0.06, 0.70), at(0.30, 0.48), at(0.46, 0.62)], sc));
+            edit_pencil(p, r, s);
+        }
+        PIcon::Crop => {
+            p.add(Shape::line(vec![at(0.26, 0.02), at(0.26, 0.74), at(0.98, 0.74)], Stroke::new(1.35, c)));
+            p.add(Shape::line(vec![at(0.02, 0.26), at(0.74, 0.26), at(0.74, 0.98)], s));
         }
         _ => paint(p, r, icon, c),
     }

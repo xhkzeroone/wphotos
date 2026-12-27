@@ -127,6 +127,24 @@ fn reader(path: &Path) -> Result<BufReader<File>, String> {
     File::open(path).map(BufReader::new).map_err(err)
 }
 
+/// The whole still photo at full size, turned by its EXIF orientation (for the edit mode).
+pub fn decode_still(path: &Path) -> Result<image::RgbaImage, String> {
+    let mut r = image::ImageReader::open(path)
+        .map_err(err)?
+        .with_guessed_format()
+        .map_err(err)?;
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(4 << 30);
+    r.limits(limits);
+    let mut dec = r.into_decoder().map_err(err)?;
+    let orientation = dec.orientation().ok();
+    let mut img = DynamicImage::from_decoder(dec).map_err(err)?;
+    if let Some(o) = orientation {
+        img.apply_orientation(o);
+    }
+    Ok(img.to_rgba8())
+}
+
 /// Decode a photo for the screen: at most `max` pixels on its longest side.
 pub fn decode(path: &Path, max: u32) -> Result<Decoded, String> {
     if crate::folder::is_svg(path) {

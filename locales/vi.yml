@@ -10,6 +10,7 @@ menu:
   help: Trợ giúp
   language: Ngôn ngữ
 act:
+  edit: Chỉnh sửa ảnh
   open: Mở…
   new_window: Cửa sổ mới
   open_with: Mở bằng
@@ -65,6 +66,8 @@ delete:
   dont_ask: Không hỏi lại
   ok: Xoá
 toast:
+  saved: Đã lưu
+  saved_copy: "Đã lưu thành \"%{name}\""
   trashed: "Đã chuyển \"%{name}\" vào Thùng rác"
   copied: Đã sao chép ảnh
   path_copied: Đã sao chép đường dẫn
@@ -74,6 +77,7 @@ dlg:
   filter_images: Ảnh
   filter_all: Mọi tệp
 err:
+  save: "Không lưu được ảnh: %{e}"
   format: Không nhận ra định dạng ảnh
   cannot_show: Không hiển thị được ảnh này
   no_photos: "Không có ảnh nào trong %{p}"
@@ -85,3 +89,48 @@ about:
   version: "Phiên bản %{v}"
   desc: Trình xem ảnh kiểu Windows 11 cho KDE Plasma.
   license: GPL-3.0-or-later
+edit:
+  crop: Cắt
+  adjust: Điều chỉnh
+  filter: Bộ lọc
+  undo: Hoàn tác
+  redo: Làm lại
+  reset: Đặt lại
+  save: Lưu
+  save_copy: Lưu bản sao
+  close: Đóng
+  aspect: Tỉ lệ khung hình
+  free: Tự do
+  original: Như ảnh gốc
+  rotate_flip: Xoay và lật
+  flip_h: Lật ngang
+  flip_v: Lật dọc
+  reset_crop: Bỏ cắt
+  light: Ánh sáng
+  colour: Màu sắc
+  brightness: Độ sáng
+  exposure: Phơi sáng
+  contrast: Tương phản
+  highlights: Vùng sáng
+  shadows: Vùng tối
+  vignette: Tối góc
+  saturation: Độ bão hoà
+  warmth: Độ ấm
+  tint: Sắc độ
+  reset_adjust: Đặt lại điều chỉnh
+  intensity: Cường độ
+  f_original: Gốc
+  f_vivid: Rực rỡ
+  f_punch: Đậm
+  f_warm: Ấm
+  f_cool: Lạnh
+  f_fade: Nhạt
+  f_vintage: Cổ điển
+  f_mono: Đen trắng
+  f_noir: Noir
+  f_sepia: Nâu cổ
+  saving: Đang lưu…
+  copy_suffix: đã sửa
+  close_title: Lưu thay đổi?
+  close_text: "Các chỉnh sửa của \"%{name}\" chưa được lưu."
+  dont_save: Không lưu

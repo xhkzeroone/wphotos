@@ -18,6 +18,7 @@ use w11ui::{GlobalMenu, ctxmenu};
 
 use crate::dialogs;
 use crate::draw::{self, PIcon};
+use crate::edit::{self, Editor};
 use crate::folder::{self, Listing};
 use crate::loader::{Cache, Pic, Slot};
 use crate::menu::{self, Action, Entry, MenuState};
@@ -49,6 +50,8 @@ struct Tab {
     frame_at: Instant,
     /// File size and modification time.
     file: Option<(u64, Option<std::time::SystemTime>)>,
+    /// The edit mode, when open.
+    edit: Option<Box<Editor>>,
 }
 
 fn new_id() -> String {
@@ -69,6 +72,7 @@ impl Tab {
             frame: 0,
             frame_at: Instant::now(),
             file: None,
+            edit: None,
         }
     }
 
@@ -89,6 +93,7 @@ impl Tab {
             .ok()
             .map(|m| (m.len(), m.modified().ok()));
         self.path = Some(path);
+        self.edit = None;
         self.rot = 0;
         self.zoom = None;
         self.offset = Vec2::ZERO;
@@ -343,6 +348,40 @@ impl App {
         match self.cache.get(&p) {
             Slot::Ready(pic) => Some(pic.clone()),
             _ => None,
+        }
+    }
+
+    /// Can the photo of this tab be edited? (a still photo, of a kind that can be written)
+    fn can_edit(&mut self) -> bool {
+        let Some(p) = self.path() else { return false };
+        if folder::is_svg(&p) || !edit::can_save(&p) {
+            return false;
+        }
+        self.pic().is_some_and(|pic| !pic.animated())
+    }
+
+    fn editing(&self) -> bool {
+        self.tab().edit.is_some()
+    }
+
+    /// What the edit mode asks for.
+    fn edit_out(&mut self, ctx: &egui::Context, out: edit::Out) {
+        match out {
+            edit::Out::None => {}
+            edit::Out::Close => self.tab_mut().edit = None,
+            edit::Out::Failed(e) => self.error = Some(tr!("err.save", e = e)),
+            edit::Out::Saved { path, copy } => {
+                if let Some(old) = self.path() {
+                    self.cache.forget(&old);
+                }
+                self.cache.forget(&path);
+                // the thumbnails (filmstrip, start page) of the file written
+                ctx.forget_image(&file_uri(&path));
+                let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                crate::recent::add(&path);
+                self.tab_mut().show(path);
+                self.toast(if copy { tr!("toast.saved_copy", name = name) } else { tr!("toast.saved") });
+            }
         }
     }
 
@@ -721,7 +760,29 @@ impl App {
     fn run(&mut self, ctx: &egui::Context, a: Action) {
         use Action::*;
         let has = self.tab().path.is_some();
+        // the edit mode is open: only what leaves the photo as it is
+        if self.editing()
+            && !matches!(
+                a,
+                Open | NewWindow
+                    | CloseTab
+                    | CloseWindow
+                    | SetLanguage(_)
+                    | About
+                    | NextTab
+                    | PrevTab
+            )
+        {
+            return;
+        }
         match a {
+            Edit => {
+                if self.can_edit() {
+                    let p = self.path().unwrap_or_default();
+                    self.slideshow = None;
+                    self.tab_mut().edit = Some(Box::new(Editor::new(ctx, &p)));
+                }
+            }
             Open => self.open_dialog(ctx),
             NewWindow => {
                 let _ = spawn_self(&[crate::NEW_WINDOW_ARG.as_ref()]);
@@ -850,6 +911,7 @@ impl App {
             (c, Key::O, Open),
             (c, Key::W, CloseTab),
             (c, Key::C, CopyImage),
+            (c, Key::E, Edit),
             (c, Key::L, RotateLeft),
             (c, Key::R, RotateRight),
             (c, Key::Plus, ZoomIn),
@@ -900,8 +962,11 @@ impl App {
             .iter()
             .map(|a| a.name.clone())
             .collect();
+        let can_edit = self.can_edit();
         MenuState {
             has_photo: self.tab().path.is_some(),
+            editing: self.editing(),
+            can_edit,
             open_with,
             filmstrip: self.settings.filmstrip,
             info: self.settings.info_panel,
@@ -922,6 +987,7 @@ impl App {
             };
             if self.cache.changed(&p) {
                 self.cache.forget(&p);
+                ctx.forget_image(&file_uri(&p));
                 let t = &mut self.tabs[i];
                 t.file = std::fs::metadata(&p).ok().map(|m| (m.len(), m.modified().ok()));
                 ctx.request_repaint();
@@ -989,7 +1055,14 @@ impl eframe::App for App {
 
         let modal = self.error.is_some() || self.about || self.confirm_delete.is_some();
         if !modal {
-            self.shortcuts(&ctx);
+            let a = self.active;
+            match self.tabs[a].edit.as_mut() {
+                Some(e) => {
+                    let o = e.keys(&ctx);
+                    self.edit_out(&ctx, o);
+                }
+                None => self.shortcuts(&ctx),
+            }
         }
         self.handle_drops(&ctx);
         self.poll_file_dialog();
@@ -1011,7 +1084,23 @@ impl eframe::App for App {
         let mut out: Vec<Action> = vec![];
         let has = self.tab().path.is_some();
         let menus = menu::build(&self.menu_state());
-        if !self.fullscreen {
+        let bg_edit = if ui.visuals().dark_mode {
+            Color32::from_gray(28)
+        } else {
+            Color32::from_gray(243)
+        };
+        if self.editing() {
+            // the edit mode: its own bars instead of the viewer's
+            if self.fullscreen {
+                self.set_fullscreen(&ctx, false);
+            }
+            self.title_bar(ui);
+            let a = self.active;
+            if let Some(e) = self.tabs.get_mut(a).and_then(|t| t.edit.as_mut()) {
+                let o = e.ui(ui, bg_edit);
+                self.edit_out(&ctx, o);
+            }
+        } else if !self.fullscreen {
             self.title_bar(ui);
             self.tool_bar(ui, &menus, &mut out);
             if has {
@@ -1031,16 +1120,18 @@ impl eframe::App for App {
         } else {
             Color32::from_gray(243)
         };
-        let r = egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(bg))
-            .show(ui, |ui| {
-                if has {
-                    self.view(ui, &mut out);
-                } else {
-                    self.start_page(ui, &mut out);
-                }
-            });
-        self.view_rect = r.response.rect;
+        if !self.editing() {
+            let r = egui::CentralPanel::default()
+                .frame(egui::Frame::new().fill(bg))
+                .show(ui, |ui| {
+                    if has {
+                        self.view(ui, &mut out);
+                    } else {
+                        self.start_page(ui, &mut out);
+                    }
+                });
+            self.view_rect = r.response.rect;
+        }
         self.context_menu(&ctx, &menus, &mut out);
         self.toast_ui(&ctx);
         self.dialogs(&ctx);
@@ -1220,6 +1311,7 @@ impl App {
         let global = self.menu.as_ref().is_some_and(|m| m.is_shown());
         let has = self.tab().path.is_some();
         let info = self.settings.info_panel;
+        let can_edit = self.can_edit();
         egui::Panel::top("toolbar")
             .frame(
                 egui::Frame::new()
@@ -1277,6 +1369,12 @@ impl App {
                             if b(ui, PIcon::RotateLeft, tr!("act.rotate_left"), "Ctrl+L", false) {
                                 out.push(Action::RotateLeft);
                             }
+                            separator(ui);
+                            ui.add_enabled_ui(can_edit, |ui| {
+                                if b(ui, PIcon::Edit, tr!("act.edit"), "Ctrl+E", false) {
+                                    out.push(Action::Edit);
+                                }
+                            });
                         });
                     });
                 });
@@ -1784,6 +1882,10 @@ impl App {
     }
 
     fn context_menu(&mut self, ctx: &egui::Context, menus: &[(String, Vec<Entry>)], out: &mut Vec<Action>) {
+        if self.ctx_menu.is_none() {
+            return;
+        }
+        let can_edit = self.can_edit();
         let Some(m) = &mut self.ctx_menu else { return };
         let fresh = std::mem::take(&mut m.fresh);
         let pos = m.pos;
@@ -1802,6 +1904,9 @@ impl App {
                     ui.set_min_width(240.0);
                     citem(&mut act, ui, Some(Icon::Copy), tr!("act.copy"), "Ctrl+C", Action::CopyImage);
                     citem(&mut act, ui, Some(Icon::Link), tr!("act.copy_path"), "Ctrl+Shift+C", Action::CopyPath);
+                    if can_edit {
+                        citem(&mut act, ui, None, tr!("act.edit"), "Ctrl+E", Action::Edit);
+                    }
                     if let Some(Entry::Sub { label, children, .. }) = st_open_with {
                         ctxmenu::submenu(ui, Some(Icon::Apps), label, |ui| {
                             entries_ui(ui, children, &mut act);
