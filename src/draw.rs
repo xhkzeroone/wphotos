@@ -330,20 +330,44 @@ pub fn paint_color(p: &egui::Painter, r: Rect, icon: PIcon, c: Color32, dark: bo
 }
 
 /// Icon-only button of the tool bars. `active`: a toggle that is on.
+/// Icon button of the toolbars: 32 × 30, icon 16, Subtle ground, radius 6; on = `subtle_selected`
+/// (grey, as every toggled button of the w11ui apps), focus ring.
 pub fn button(ui: &mut Ui, icon: PIcon, tip: &str, active: bool) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(34.0, 30.0), Sense::click());
+    use w11ui::tokens as tk;
+    let (rect, resp) =
+        ui.allocate_exact_size(vec2(tk::ICON_BUTTON_W, tk::CONTROL_H), Sense::click());
     if ui.is_rect_visible(rect) {
         let v = ui.visuals();
-        let accent = w11ui::style::accent(v);
-        if active {
-            ui.painter().rect_filled(
-                rect,
-                5.0,
-                accent.gamma_multiply(if v.dark_mode { 0.30 } else { 0.16 }),
+        if let Some(f) = w11ui::icons::subtle_fill(ui, &resp, active) {
+            ui.painter().rect_filled(rect, tk::RADIUS_MD, f);
+        }
+        if resp.has_focus() {
+            tk::paint_focus(ui, rect, tk::RADIUS_MD);
+        }
+        let ir = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
+        if ui.is_enabled() {
+            paint_color(ui.painter(), ir, icon, v.text_color(), v.dark_mode);
+        } else {
+            paint(
+                ui.painter(),
+                ir,
+                icon,
+                v.weak_text_color().gamma_multiply(0.6),
             );
-        } else if resp.hovered() || resp.is_pointer_button_down_on() {
-            ui.painter()
-                .rect_filled(rect, 5.0, v.widgets.hovered.weak_bg_fill);
+        }
+    }
+    resp.on_hover_text(tip)
+}
+
+/// Icon button of the status bar (shared look of every w11ui app): 28 × 24, icon 16, radius 4,
+/// Subtle ground; on = `subtle_selected`, so the ground stays 4 off the bar's top and bottom.
+pub fn status_button(ui: &mut Ui, icon: PIcon, tip: &str, active: bool) -> Response {
+    let (rect, resp) =
+        ui.allocate_exact_size(vec2(28.0, w11ui::tokens::CONTROL_H_COMPACT), Sense::click());
+    if ui.is_rect_visible(rect) {
+        let v = ui.visuals();
+        if let Some(f) = w11ui::icons::subtle_fill(ui, &resp, active) {
+            ui.painter().rect_filled(rect, w11ui::tokens::RADIUS_SM, f);
         }
         let ir = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
         if ui.is_enabled() {

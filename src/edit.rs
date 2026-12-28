@@ -752,12 +752,7 @@ impl Editor {
             .frame(
                 egui::Frame::new()
                     .fill(ui.visuals().panel_fill)
-                    .inner_margin(egui::Margin {
-                        left: 16,
-                        right: 14,
-                        top: 14,
-                        bottom: 10,
-                    }),
+                    .inner_margin(w11ui::tokens::margin_pane()),
             )
             .show(ui, |ui| {
                 ui.add_enabled_ui(!busy && self.src.is_some(), |ui| {
@@ -790,24 +785,21 @@ impl Editor {
 
     fn tool_bar(&mut self, ui: &mut Ui, busy: bool, out: &mut Out) {
         let ctx = ui.ctx().clone();
+        use w11ui::tokens as tk;
+        // the same 36 bar as the viewer's toolbar, 12 at both ends
         egui::Panel::top("edit_bar")
+            .exact_size(tk::TOOLBAR_H)
             .frame(
                 egui::Frame::new()
                     .fill(ui.visuals().panel_fill)
-                    .inner_margin(egui::Margin {
-                        left: 8,
-                        right: 8,
-                        top: 4,
-                        bottom: 4,
-                    }),
+                    .inner_margin(tk::margin_bar_single()),
             )
             .show_separator_line(true)
             .show(ui, |ui| {
                 ui.add_enabled_ui(!busy, |ui| {
                     let full = ui.available_rect_before_wrap();
-                    ui.horizontal(|ui| {
-                        ui.set_min_height(32.0);
-                        ui.spacing_mut().item_spacing.x = 2.0;
+                    ui.horizontal_centered(|ui| {
+                        ui.spacing_mut().item_spacing.x = tk::SPACE_2;
                         ui.add_enabled_ui(
                             !self.undo.is_empty() || self.p != self.committed,
                             |ui| {
@@ -835,15 +827,15 @@ impl Editor {
                                 self.redo();
                             }
                         });
-                        ui.add_space(6.0);
+                        ui.add_space(tk::SPACE_8 - tk::SPACE_2);
                         ui.add_enabled_ui(self.changed(), |ui| {
-                            if ui.button(tr!("edit.reset")).clicked() {
+                            if ui.add(w11ui::button::subtle(tr!("edit.reset"))).clicked() {
                                 self.p = Params::default();
                                 self.aspect = 0;
                             }
                         });
                         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
+                            ui.spacing_mut().item_spacing.x = tk::SPACE_8;
                             if draw::button(
                                 ui,
                                 PIcon::W(w11ui::icons::Icon::Close),
@@ -854,22 +846,17 @@ impl Editor {
                             {
                                 *out = self.close();
                             }
-                            let accent = w11ui::style::accent(ui.visuals());
                             let ready = self.src.is_some();
                             ui.add_enabled_ui(ready && self.changed(), |ui| {
-                                let b = egui::Button::new(
-                                    RichText::new(tr!("edit.save_copy")).color(Color32::WHITE),
-                                )
-                                .fill(accent)
-                                .min_size(vec2(0.0, 28.0));
-                                if ui.add(b).on_hover_text("Ctrl+Shift+S").clicked() {
+                                if ui
+                                    .add(w11ui::button::accent(tr!("edit.save_copy")))
+                                    .on_hover_text("Ctrl+Shift+S")
+                                    .clicked()
+                                {
                                     self.start_save(&ctx, true);
                                 }
                                 if ui
-                                    .add(
-                                        egui::Button::new(tr!("edit.save"))
-                                            .min_size(vec2(0.0, 28.0)),
-                                    )
+                                    .add(w11ui::button::standard(tr!("edit.save")))
                                     .on_hover_text("Ctrl+S")
                                     .clicked()
                                 {
@@ -884,7 +871,7 @@ impl Editor {
                         (Tool::Adjust, PIcon::Adjust, tr!("edit.adjust")),
                         (Tool::Filter, PIcon::Filter, tr!("edit.filter")),
                     ];
-                    let font = egui::FontId::proportional(13.5);
+                    let font = egui::FontId::proportional(tk::TEXT_BODY);
                     let widths: Vec<f32> = tools
                         .iter()
                         .map(|(_, _, l)| {
@@ -899,44 +886,34 @@ impl Editor {
                     let mut x = full.center().x - total / 2.0;
                     let y = full.center().y;
                     for ((tool, icon, label), w) in tools.iter().zip(widths) {
-                        let r = Rect::from_min_size(pos2(x, y - 16.0), vec2(w, 32.0));
+                        let r = Rect::from_min_size(
+                            pos2(x, y - tk::CONTROL_H / 2.0),
+                            vec2(w, tk::CONTROL_H),
+                        );
                         x += w + 8.0;
                         let resp = ui.interact(
                             r,
                             ui.scope_id().with(("edit_tool", label)),
                             Sense::click(),
                         );
-                        let v = ui.visuals();
                         let on = self.tool == *tool;
-                        if on {
-                            ui.painter()
-                                .rect_filled(r, 5.0, v.widgets.hovered.weak_bg_fill);
-                            let a = w11ui::style::accent(v);
-                            ui.painter().line_segment(
-                                [
-                                    pos2(r.center().x - 9.0, r.bottom() - 2.0),
-                                    pos2(r.center().x + 9.0, r.bottom() - 2.0),
-                                ],
-                                Stroke::new(3.0, a),
-                            );
-                        } else if resp.hovered() {
-                            ui.painter().rect_filled(
-                                r,
-                                5.0,
-                                v.widgets.hovered.weak_bg_fill.gamma_multiply(0.7),
-                            );
+                        // SegmentedControl: the chosen tool grey (subtle_selected), no accent bar
+                        if let Some(f) = w11ui::icons::subtle_fill(ui, &resp, on) {
+                            ui.painter().rect_filled(r, tk::RADIUS_MD, f);
                         }
+                        let v = ui.visuals();
                         let ir = Rect::from_center_size(
                             pos2(r.left() + 20.0, r.center().y),
                             vec2(16.0, 16.0),
                         );
                         draw::paint_color(ui.painter(), ir, *icon, v.text_color(), v.dark_mode);
+                        let tc = w11ui::tokens::colors(v);
                         ui.painter().text(
                             pos2(r.left() + 36.0, r.center().y),
                             egui::Align2::LEFT_CENTER,
                             label,
                             font.clone(),
-                            v.text_color(),
+                            if on { tc.text_strong } else { tc.text_primary },
                         );
                         if resp.clicked() {
                             self.tool = *tool;
@@ -947,8 +924,8 @@ impl Editor {
     }
 
     fn heading(ui: &mut Ui, s: String) {
-        ui.label(RichText::new(s).size(14.5).strong());
-        ui.add_space(6.0);
+        ui.label(RichText::new(s).size(w11ui::tokens::TEXT_SUBTITLE).strong());
+        ui.add_space(w11ui::tokens::SPACE_8);
     }
 
     fn crop_panel(&mut self, ui: &mut Ui) {
@@ -972,9 +949,10 @@ impl Editor {
             self.aspect = a;
             self.apply_aspect();
         }
-        ui.add_space(14.0);
+        ui.add_space(w11ui::tokens::SPACE_16);
         ui.label(tr!("edit.rotate_flip"));
         ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = w11ui::tokens::SPACE_2;
             if draw::button(ui, PIcon::RotateLeft, &tr!("act.rotate_left"), false).clicked() {
                 self.rotate(false);
             }
@@ -988,9 +966,12 @@ impl Editor {
                 self.flip(false);
             }
         });
-        ui.add_space(14.0);
+        ui.add_space(w11ui::tokens::SPACE_16);
         ui.add_enabled_ui(!self.p.full_crop(), |ui| {
-            if ui.button(tr!("edit.reset_crop")).clicked() {
+            if ui
+                .add(w11ui::button::standard(tr!("edit.reset_crop")))
+                .clicked()
+            {
                 self.p.crop = Params::default().crop;
                 if self.aspect >= 1 {
                     self.apply_aspect();
@@ -1001,8 +982,11 @@ impl Editor {
             // the size the saved photo will have (the copy on screen may be smaller)
             let (w, h) = if self.p.rot % 2 == 1 { (h, w) } else { (w, h) };
             let (_, _, cw, ch) = crop_px(w, h, self.p.crop);
-            ui.add_space(10.0);
-            ui.label(RichText::new(format!("{cw} × {ch}")).color(ui.visuals().weak_text_color()));
+            ui.add_space(w11ui::tokens::SPACE_8);
+            ui.label(
+                RichText::new(format!("{cw} × {ch}"))
+                    .color(w11ui::tokens::colors(ui.visuals()).text_secondary),
+            );
         }
     }
 
@@ -1012,7 +996,7 @@ impl Editor {
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 ui.label(
                     RichText::new(format!("{}", v.round() as i32))
-                        .color(ui.visuals().weak_text_color()),
+                        .color(w11ui::tokens::colors(ui.visuals()).text_secondary),
                 );
             });
         });
@@ -1022,7 +1006,7 @@ impl Editor {
         if r.double_clicked() {
             *v = 0.0;
         }
-        ui.add_space(6.0);
+        ui.add_space(w11ui::tokens::SPACE_8);
     }
 
     fn adjust_panel(&mut self, ui: &mut Ui) {
@@ -1411,30 +1395,39 @@ impl Editor {
             &tr!("edit.close_title"),
             [480.0, 170.0],
             |ui| {
-                ui.add_space(6.0);
-                ui.label(RichText::new(tr!("edit.close_title")).size(15.0).strong());
-                ui.add_space(4.0);
-                ui.add(egui::Label::new(tr!("edit.close_text", name = name)).wrap());
-                ui.with_layout(egui::Layout::bottom_up(Align::Max), |ui| {
-                    ui.horizontal(|ui| {
-                        if ui.button(tr!("dlg.cancel")).clicked() {
+                use w11ui::tokens as tk;
+                w11ui::chrome::dialog_body(
+                    ui,
+                    |ui| {
+                        ui.label(
+                            RichText::new(tr!("edit.close_title"))
+                                .size(tk::TEXT_SUBTITLE)
+                                .strong(),
+                        );
+                        ui.add_space(tk::SPACE_4);
+                        ui.add(egui::Label::new(tr!("edit.close_text", name = name)).wrap());
+                    },
+                    // right to left: Cancel at the edge, the main button (Save as copy) leftmost
+                    |ui| {
+                        let b = |t: String| w11ui::button::standard(t).dialog();
+                        if ui.add(b(tr!("dlg.cancel"))).clicked() {
                             answer = Some(0);
                         }
-                        if ui.button(tr!("edit.dont_save")).clicked() {
+                        if ui.add(b(tr!("edit.dont_save"))).clicked() {
                             answer = Some(1);
                         }
-                        if ui.button(tr!("edit.save")).clicked() {
+                        if ui.add(b(tr!("edit.save"))).clicked() {
                             answer = Some(2);
                         }
-                        let b = egui::Button::new(
-                            RichText::new(tr!("edit.save_copy")).color(Color32::WHITE),
-                        )
-                        .fill(w11ui::style::accent(ui.visuals()));
-                        if ui.add(b).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+                        if ui
+                            .add(w11ui::button::accent(tr!("edit.save_copy")).dialog())
+                            .clicked()
+                            || ui.input(|i| i.key_pressed(Key::Enter))
+                        {
                             answer = Some(3);
                         }
-                    });
-                });
+                    },
+                );
             },
         );
         let answer = if open { answer } else { Some(0) };

@@ -213,19 +213,22 @@ fn start_header(ui: &mut Ui, icon: f32, out: &mut Vec<Action>) {
         egui::Image::new(egui::include_image!("../assets/wphotos.svg"))
             .fit_to_exact_size(vec2(icon, icon)),
     );
-    ui.add_space(12.0);
-    ui.label(RichText::new(tr!("start.title")).size(22.0).strong());
-    ui.add_space(6.0);
-    ui.label(RichText::new(tr!("start.hint")).color(ui.visuals().weak_text_color()));
-    ui.add_space(14.0);
-    let b = egui::Button::new(
-        RichText::new(tr!("act.open"))
-            .color(Color32::WHITE)
-            .size(14.0),
-    )
-    .fill(w11ui::style::accent(ui.visuals()))
-    .min_size(vec2(140.0, 32.0));
-    if ui.add(b).clicked() {
+    use w11ui::tokens as tk;
+    let c = tk::colors(ui.visuals());
+    ui.add_space(tk::SPACE_16);
+    ui.label(
+        RichText::new(tr!("start.title"))
+            .size(tk::TEXT_TITLE)
+            .strong(),
+    );
+    ui.add_space(tk::SPACE_4);
+    ui.label(RichText::new(tr!("start.hint")).color(c.text_secondary));
+    ui.add_space(tk::SPACE_16);
+    // the one accent button of the page
+    if ui
+        .add(w11ui::button::accent(tr!("act.open")).min_width(140.0))
+        .clicked()
+    {
         out.push(Action::Open);
     }
 }
@@ -1327,33 +1330,20 @@ impl App {
         let has = self.tab().path.is_some();
         let info = self.settings.info_panel;
         let can_edit = self.can_edit();
+        // Toolbar: 36 high, 12 at both ends (no sidebar); the commands on the right are laid
+        // out first, the menu bar gets what is left (rule "Khoảng cách" §5)
         egui::Panel::top("toolbar")
+            .exact_size(w11ui::tokens::TOOLBAR_H)
             .frame(
                 egui::Frame::new()
                     .fill(ui.visuals().panel_fill)
-                    .inner_margin(egui::Margin {
-                        left: 6,
-                        right: 8,
-                        top: 3,
-                        bottom: 3,
-                    }),
+                    .inner_margin(w11ui::tokens::margin_bar_single()),
             )
             .show_separator_line(true)
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.set_min_height(30.0);
-                    if !global {
-                        egui::MenuBar::new().ui(ui, |ui| {
-                            for (label, entries) in menus {
-                                ui.menu_button(label.replace('_', ""), |ui| {
-                                    ctxmenu::begin(ui);
-                                    entries_ui(ui, entries, out);
-                                });
-                            }
-                        });
-                    }
+                ui.horizontal_centered(|ui| {
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
+                        ui.spacing_mut().item_spacing.x = w11ui::tokens::SPACE_2;
                         ui.add_enabled_ui(has, |ui| {
                             let b = |ui: &mut Ui, i: PIcon, tip: String, keys: &str, on: bool| {
                                 let tip = if keys.is_empty() {
@@ -1402,6 +1392,20 @@ impl App {
                                 }
                             });
                         });
+                        if !global {
+                            ui.with_layout(egui::Layout::left_to_right(Align::Center), |ui| {
+                                // the menus keep the usual 8 between them, not the buttons' 2
+                                ui.spacing_mut().item_spacing.x = w11ui::tokens::SPACE_8;
+                                egui::MenuBar::new().ui(ui, |ui| {
+                                    for (label, entries) in menus {
+                                        ui.menu_button(label.replace('_', ""), |ui| {
+                                            ctxmenu::begin(ui);
+                                            entries_ui(ui, entries, out);
+                                        });
+                                    }
+                                });
+                            });
+                        }
                     });
                 });
             });
@@ -1426,89 +1430,74 @@ impl App {
         }
         let fit = t.zoom.is_none();
         let filmstrip = self.settings.filmstrip;
-        egui::Panel::bottom("status")
-            .frame(
-                egui::Frame::new()
-                    .fill(ui.visuals().panel_fill)
-                    .inner_margin(egui::Margin::symmetric(10, 2)),
-            )
-            .show_separator_line(true)
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.set_min_height(30.0);
-                    let weak = ui.visuals().weak_text_color();
-                    if !pos.is_empty() {
-                        ui.label(RichText::new(&pos).color(ui.visuals().text_color()));
-                        ui.add_space(10.0);
-                    }
-                    ui.label(RichText::new(parts.join("   ")).color(weak));
-                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
-                        if draw::button(
-                            ui,
-                            PIcon::Fullscreen,
-                            &format!("{} (F11)", tr!("act.fullscreen")),
-                            false,
-                        )
-                        .clicked()
-                        {
-                            out.push(Action::Fullscreen);
-                        }
-                        if draw::button(ui, PIcon::Filmstrip, &tr!("act.filmstrip"), filmstrip)
-                            .clicked()
-                        {
-                            out.push(Action::ToggleFilmstrip);
-                        }
-                        separator(ui);
-                        if draw::button(
-                            ui,
-                            PIcon::Actual,
-                            &format!("{} (Ctrl+1)", tr!("act.actual")),
-                            zoom == Some(1.0) && !fit,
-                        )
-                        .clicked()
-                        {
-                            out.push(Action::Actual);
-                        }
-                        if draw::button(
-                            ui,
-                            PIcon::Fit,
-                            &format!("{} (Ctrl+0)", tr!("act.fit")),
-                            fit,
-                        )
-                        .clicked()
-                        {
-                            out.push(Action::Fit);
-                        }
-                        separator(ui);
-                        if draw::button(
-                            ui,
-                            PIcon::ZoomIn,
-                            &format!("{} (Ctrl++)", tr!("act.zoom_in")),
-                            false,
-                        )
-                        .clicked()
-                        {
-                            out.push(Action::ZoomIn);
-                        }
-                        let z = zoom.map_or(String::new(), |z| format!("{:.0} %", z * 100.0));
-                        ui.add_sized(
-                            vec2(52.0, 24.0),
-                            egui::Label::new(RichText::new(z).monospace().size(12.0)),
-                        );
-                        if draw::button(
-                            ui,
-                            PIcon::ZoomOut,
-                            &format!("{} (Ctrl+-)", tr!("act.zoom_out")),
-                            false,
-                        )
-                        .clicked()
-                        {
-                            out.push(Action::ZoomOut);
-                        }
-                    });
-                });
+        w11ui::chrome::status_bar(ui, "status", |ui| {
+            let weak = ui.visuals().weak_text_color();
+            if !pos.is_empty() {
+                ui.label(RichText::new(&pos).color(ui.visuals().text_color()));
+                w11ui::tokens::vsep(ui);
+            }
+            ui.label(RichText::new(parts.join("   ")).color(weak));
+            ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                if draw::status_button(
+                    ui,
+                    PIcon::Fullscreen,
+                    &format!("{} (F11)", tr!("act.fullscreen")),
+                    false,
+                )
+                .clicked()
+                {
+                    out.push(Action::Fullscreen);
+                }
+                if draw::status_button(ui, PIcon::Filmstrip, &tr!("act.filmstrip"), filmstrip)
+                    .clicked()
+                {
+                    out.push(Action::ToggleFilmstrip);
+                }
+                separator(ui);
+                if draw::status_button(
+                    ui,
+                    PIcon::Actual,
+                    &format!("{} (Ctrl+1)", tr!("act.actual")),
+                    zoom == Some(1.0) && !fit,
+                )
+                .clicked()
+                {
+                    out.push(Action::Actual);
+                }
+                if draw::status_button(ui, PIcon::Fit, &format!("{} (Ctrl+0)", tr!("act.fit")), fit)
+                    .clicked()
+                {
+                    out.push(Action::Fit);
+                }
+                separator(ui);
+                if draw::status_button(
+                    ui,
+                    PIcon::ZoomIn,
+                    &format!("{} (Ctrl++)", tr!("act.zoom_in")),
+                    false,
+                )
+                .clicked()
+                {
+                    out.push(Action::ZoomIn);
+                }
+                let z = zoom.map_or(String::new(), |z| format!("{:.0} %", z * 100.0));
+                ui.add_sized(
+                    vec2(52.0, 24.0),
+                    egui::Label::new(RichText::new(z).monospace().size(12.0)),
+                );
+                if draw::status_button(
+                    ui,
+                    PIcon::ZoomOut,
+                    &format!("{} (Ctrl+-)", tr!("act.zoom_out")),
+                    false,
+                )
+                .clicked()
+                {
+                    out.push(Action::ZoomOut);
+                }
             });
+        });
     }
 
     /// The photos of the folder in a row; the current one is outlined.
@@ -1560,8 +1549,8 @@ impl App {
                             if hovered && !sel {
                                 ui.painter().rect_filled(
                                     r.expand(2.0),
-                                    6.0,
-                                    v.widgets.hovered.weak_bg_fill,
+                                    w11ui::tokens::RADIUS_MD,
+                                    w11ui::tokens::colors(v).subtle_hover,
                                 );
                             }
                             let img = egui::Image::new(file_uri(f))
@@ -1605,32 +1594,32 @@ impl App {
             .frame(
                 egui::Frame::new()
                     .fill(ui.visuals().panel_fill)
-                    .inner_margin(egui::Margin {
-                        left: 14,
-                        right: 12,
-                        top: 12,
-                        bottom: 8,
-                    }),
+                    .inner_margin(w11ui::tokens::margin_pane()),
             )
             .show(ui, |ui| {
+                use w11ui::tokens as tk;
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.label(RichText::new(tr!("info.title")).strong().size(15.0));
-                    ui.add_space(10.0);
+                    ui.label(
+                        RichText::new(tr!("info.title"))
+                            .strong()
+                            .size(tk::TEXT_SUBTITLE),
+                    );
+                    ui.add_space(tk::SPACE_12);
                     let name = path
                         .file_name()
                         .unwrap_or_default()
                         .to_string_lossy()
                         .into_owned();
                     ui.add(egui::Label::new(RichText::new(name).strong()).wrap());
-                    ui.add_space(8.0);
+                    ui.add_space(tk::SPACE_8);
                     let row = |ui: &mut Ui, k: String, v: String| {
                         ui.label(
                             RichText::new(k)
-                                .size(11.5)
-                                .color(ui.visuals().weak_text_color()),
+                                .size(tk::TEXT_CAPTION)
+                                .color(tk::colors(ui.visuals()).text_secondary),
                         );
                         ui.add(egui::Label::new(v).wrap());
-                        ui.add_space(6.0);
+                        ui.add_space(tk::SPACE_8);
                     };
                     if let Some(p) = &pic {
                         let [w, h] = p.size;
@@ -1778,11 +1767,20 @@ impl App {
                         .max_rect(Rect::from_center_size(rect.center(), vec2(460.0, 120.0)))
                         .layout(egui::Layout::top_down(Align::Center)),
                 );
-                c.label(RichText::new(tr!("err.cannot_show")).size(16.0).strong());
-                c.add_space(6.0);
-                c.add(
-                    egui::Label::new(RichText::new(e).color(c.visuals().weak_text_color())).wrap(),
+                // empty state: icon 32, title 15 strong, the line in secondary text
+                let tc = w11ui::tokens::colors(c.visuals());
+                let (ir, _) = c.allocate_exact_size(
+                    vec2(w11ui::tokens::ICON_XL, w11ui::tokens::ICON_XL),
+                    Sense::hover(),
                 );
+                draw::paint(c.painter(), ir, PIcon::W(Icon::Pictures), tc.danger);
+                c.add_space(w11ui::tokens::SPACE_12 - c.spacing().item_spacing.y);
+                c.label(
+                    RichText::new(tr!("err.cannot_show"))
+                        .size(w11ui::tokens::TEXT_SUBTITLE)
+                        .strong(),
+                );
+                c.add(egui::Label::new(RichText::new(e).color(tc.text_secondary)).wrap());
                 self.nav_buttons(ui, rect, out);
                 if resp.secondary_clicked() {
                     self.open_ctx_menu(&ctx);
@@ -1969,13 +1967,12 @@ impl App {
             .fixed_pos(pos)
             .constrain(true)
             .show(ctx, |ui| {
-                egui::Frame::menu(ui.style()).show(ui, |ui| {
-                    ctxmenu::begin(ui);
-                    ui.set_min_width(240.0);
+                // the shared menu frame (justified rows, as every w11ui menu)
+                ctxmenu::panel(ui, |ui| {
                     citem(
                         &mut act,
                         ui,
-                        Some(Icon::Copy),
+                        Some(PIcon::W(Icon::Copy)),
                         tr!("act.copy"),
                         "Ctrl+C",
                         Action::CopyImage,
@@ -1983,13 +1980,20 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        Some(Icon::Link),
+                        Some(PIcon::W(Icon::Link)),
                         tr!("act.copy_path"),
                         "Ctrl+Shift+C",
                         Action::CopyPath,
                     );
                     if can_edit {
-                        citem(&mut act, ui, None, tr!("act.edit"), "Ctrl+E", Action::Edit);
+                        citem(
+                            &mut act,
+                            ui,
+                            Some(PIcon::Edit),
+                            tr!("act.edit"),
+                            "Ctrl+E",
+                            Action::Edit,
+                        );
                     }
                     if let Some(Entry::Sub {
                         label, children, ..
@@ -2002,7 +2006,7 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        None,
+                        Some(PIcon::W(Icon::Folder)),
                         tr!("act.open_folder"),
                         "",
                         Action::OpenFolder,
@@ -2011,7 +2015,7 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        None,
+                        Some(PIcon::RotateLeft),
                         tr!("act.rotate_left"),
                         "Ctrl+L",
                         Action::RotateLeft,
@@ -2019,17 +2023,24 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        None,
+                        Some(PIcon::RotateRight),
                         tr!("act.rotate_right"),
                         "Ctrl+R",
                         Action::RotateRight,
                     );
                     ctxmenu::separator(ui);
-                    citem(&mut act, ui, None, tr!("act.fit"), "Ctrl+0", Action::Fit);
                     citem(
                         &mut act,
                         ui,
-                        None,
+                        Some(PIcon::Fit),
+                        tr!("act.fit"),
+                        "Ctrl+0",
+                        Action::Fit,
+                    );
+                    citem(
+                        &mut act,
+                        ui,
+                        Some(PIcon::Actual),
                         tr!("act.actual"),
                         "Ctrl+1",
                         Action::Actual,
@@ -2037,7 +2048,7 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        None,
+                        Some(PIcon::Fullscreen),
                         tr!("act.fullscreen"),
                         "F11",
                         Action::Fullscreen,
@@ -2045,7 +2056,7 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        None,
+                        Some(PIcon::Play),
                         tr!("act.slideshow"),
                         "F5",
                         Action::Slideshow,
@@ -2054,7 +2065,7 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        Some(Icon::Info),
+                        Some(PIcon::W(Icon::Info)),
                         tr!("act.info"),
                         "I",
                         Action::ToggleInfo,
@@ -2063,7 +2074,7 @@ impl App {
                     citem(
                         &mut act,
                         ui,
-                        Some(Icon::Delete),
+                        Some(PIcon::W(Icon::Delete)),
                         tr!("act.delete"),
                         "Del",
                         Action::Delete,
@@ -2103,7 +2114,10 @@ impl App {
             .interactable(false)
             .show(ctx, |ui| {
                 egui::Frame::popup(ui.style())
-                    .inner_margin(egui::Margin::symmetric(14, 8))
+                    .inner_margin(egui::Margin::symmetric(
+                        w11ui::tokens::INSET_PANE,
+                        w11ui::tokens::SPACE_8 as i8,
+                    ))
                     .show(ui, |ui| {
                         ui.label(text.as_str());
                     });
@@ -2155,15 +2169,21 @@ impl App {
                 &tr!("app.name"),
                 [440.0, 160.0],
                 |ui| {
-                    ui.add_space(6.0);
-                    ui.add(egui::Label::new(&e).wrap());
-                    ui.with_layout(egui::Layout::bottom_up(Align::Max), |ui| {
-                        if ui.button(tr!("dlg.ok")).clicked()
-                            || ui.input(|i| i.key_pressed(Key::Enter))
-                        {
-                            ok = true;
-                        }
-                    });
+                    w11ui::chrome::dialog_body(
+                        ui,
+                        |ui| {
+                            ui.add(egui::Label::new(&e).wrap());
+                        },
+                        |ui| {
+                            if ui
+                                .add(w11ui::button::accent(tr!("dlg.ok")).dialog())
+                                .clicked()
+                                || ui.input(|i| i.key_pressed(Key::Enter))
+                            {
+                                ok = true;
+                            }
+                        },
+                    );
                 },
             );
             if ok || !open {
@@ -2184,26 +2204,37 @@ impl App {
                 &tr!("delete.title"),
                 [460.0, 190.0],
                 |ui| {
-                    ui.add_space(6.0);
-                    ui.label(RichText::new(tr!("delete.question")).size(15.0).strong());
-                    ui.add_space(4.0);
-                    ui.add(egui::Label::new(tr!("delete.text", name = name)).wrap());
-                    ui.add_space(6.0);
-                    ui.checkbox(&mut dont_ask, tr!("delete.dont_ask"));
-                    ui.with_layout(egui::Layout::bottom_up(Align::Max), |ui| {
-                        ui.horizontal(|ui| {
-                            if ui.button(tr!("dlg.cancel")).clicked() {
+                    use w11ui::tokens as tk;
+                    w11ui::chrome::dialog_body(
+                        ui,
+                        |ui| {
+                            ui.label(
+                                RichText::new(tr!("delete.question"))
+                                    .size(tk::TEXT_SUBTITLE)
+                                    .strong(),
+                            );
+                            ui.add_space(tk::SPACE_4);
+                            ui.add(egui::Label::new(tr!("delete.text", name = name)).wrap());
+                            ui.add_space(tk::SPACE_12);
+                            w11ui::check::checkbox(ui, &mut dont_ask, tr!("delete.dont_ask"));
+                        },
+                        // right to left: Cancel at the edge, the main button left of it
+                        |ui| {
+                            if ui
+                                .add(w11ui::button::standard(tr!("dlg.cancel")).dialog())
+                                .clicked()
+                            {
                                 answer = Some(false);
                             }
-                            let b = egui::Button::new(
-                                RichText::new(tr!("delete.ok")).color(Color32::WHITE),
-                            )
-                            .fill(w11ui::style::accent(ui.visuals()));
-                            if ui.add(b).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+                            if ui
+                                .add(w11ui::button::accent(tr!("delete.ok")).dialog())
+                                .clicked()
+                                || ui.input(|i| i.key_pressed(Key::Enter))
+                            {
                                 answer = Some(true);
                             }
-                        });
-                    });
+                        },
+                    );
                 },
             );
             self.dont_ask = dont_ask;
@@ -2227,35 +2258,69 @@ impl App {
 fn citem(
     act: &mut Vec<Action>,
     ui: &mut Ui,
-    icon: Option<Icon>,
+    icon: Option<PIcon>,
     label: String,
     keys: &str,
     a: Action,
 ) {
-    if ctxmenu::item(ui, icon, &label, keys, true).clicked() {
+    if pitem(ui, icon, &label, keys, true).clicked() {
         act.push(a);
     }
 }
 
-fn separator(ui: &mut Ui) {
-    ui.add_space(4.0);
-    let r = ui.allocate_exact_size(vec2(1.0, 20.0), Sense::hover()).0;
-    ui.painter().vline(
-        r.center().x,
-        r.y_range(),
-        egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color),
-    );
-    ui.add_space(4.0);
+/// A menu row with a photo icon (two tones, one tone when off), as `ctxmenu::item` draws them.
+fn pitem(
+    ui: &mut Ui,
+    icon: Option<PIcon>,
+    label: &str,
+    keys: &str,
+    enabled: bool,
+) -> egui::Response {
+    match icon {
+        Some(i) => {
+            let paint = move |ui: &Ui, r: Rect, c: Color32| {
+                if enabled {
+                    draw::paint_color(ui.painter(), r, i, c, ui.visuals().dark_mode)
+                } else {
+                    draw::paint(ui.painter(), r, i, c)
+                }
+            };
+            ctxmenu::row(ui, Some(&paint), label, keys, enabled, false, false)
+        }
+        None => ctxmenu::row(ui, None, label, keys, enabled, false, false),
+    }
 }
 
-fn entry_icon(a: Action) -> Option<Icon> {
+/// Between two groups of buttons: 4, a 1 × 16 line, 4.
+fn separator(ui: &mut Ui) {
+    ui.add_space(w11ui::tokens::SPACE_4);
+    w11ui::tokens::vsep(ui);
+    ui.add_space(w11ui::tokens::SPACE_4);
+}
+
+/// The icon of a menu item: the one its toolbar / status bar button has.
+fn entry_icon(a: Action) -> Option<PIcon> {
     Some(match a {
-        Action::Open => Icon::Open,
-        Action::CopyImage => Icon::Copy,
-        Action::CopyPath => Icon::Link,
-        Action::Delete => Icon::Delete,
-        Action::CloseTab => Icon::Close,
-        Action::About => Icon::Info,
+        Action::Open => PIcon::W(Icon::Open),
+        Action::NewWindow => PIcon::W(Icon::NewTab),
+        Action::OpenFolder => PIcon::W(Icon::Folder),
+        Action::CopyImage => PIcon::W(Icon::Copy),
+        Action::CopyPath => PIcon::W(Icon::Link),
+        Action::Delete => PIcon::W(Icon::Delete),
+        Action::CloseTab => PIcon::W(Icon::Close),
+        Action::About => PIcon::W(Icon::Info),
+        Action::ToggleInfo => PIcon::W(Icon::Info),
+        Action::RotateLeft => PIcon::RotateLeft,
+        Action::RotateRight => PIcon::RotateRight,
+        Action::ZoomIn => PIcon::ZoomIn,
+        Action::ZoomOut => PIcon::ZoomOut,
+        Action::Fit => PIcon::Fit,
+        Action::Actual => PIcon::Actual,
+        Action::Fullscreen => PIcon::Fullscreen,
+        Action::Slideshow => PIcon::Play,
+        Action::Edit => PIcon::Edit,
+        Action::Prev => PIcon::ChevronLeft,
+        Action::Next => PIcon::ChevronRight,
         _ => return None,
     })
 }
@@ -2294,11 +2359,11 @@ fn entries_ui(ui: &mut Ui, entries: &[Entry], out: &mut Vec<Action>) {
                 ..
             } => {
                 let icon = match check {
-                    Some(true) => Some(Icon::Check),
+                    Some(true) => Some(PIcon::W(Icon::Check)),
                     Some(false) => None,
                     None => entry_icon(*action),
                 };
-                if ctxmenu::item(ui, icon, label, &menu::keys_text(keys), *enabled).clicked() {
+                if pitem(ui, icon, label, &menu::keys_text(keys), *enabled).clicked() {
                     out.push(*action);
                     ui.close();
                 }
