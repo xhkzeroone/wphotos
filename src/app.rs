@@ -52,6 +52,10 @@ struct Tab {
     file: Option<(u64, Option<std::time::SystemTime>)>,
     /// The edit mode, when open.
     edit: Option<Box<Editor>>,
+    /// The filmstrip and the info panel, for this tab only (a new tab starts as they were
+    /// last set).
+    filmstrip: bool,
+    info_panel: bool,
 }
 
 fn new_id() -> String {
@@ -66,6 +70,7 @@ fn new_id() -> String {
 
 impl Tab {
     fn start() -> Tab {
+        let s = crate::settings::Settings::load();
         Tab {
             id: new_id(),
             path: None,
@@ -77,6 +82,8 @@ impl Tab {
             frame_at: Instant::now(),
             file: None,
             edit: None,
+            filmstrip: s.filmstrip,
+            info_panel: s.info_panel,
         }
     }
 
@@ -875,13 +882,18 @@ impl App {
                 let pointer = ctx.input(|i| i.pointer.hover_pos());
                 self.zoom_to(ctx, 1.0, pointer);
             }
+            // this tab only; the choice is kept for the tabs opened next
             ToggleFilmstrip => {
-                self.settings.filmstrip = !self.settings.filmstrip;
+                let t = self.tab_mut();
+                t.filmstrip = !t.filmstrip;
+                self.settings.filmstrip = self.tab().filmstrip;
                 self.settings.save();
                 self.strip_reveal = true;
             }
             ToggleInfo => {
-                self.settings.info_panel = !self.settings.info_panel;
+                let t = self.tab_mut();
+                t.info_panel = !t.info_panel;
+                self.settings.info_panel = self.tab().info_panel;
                 self.settings.save();
             }
             Fullscreen => {
@@ -989,8 +1001,8 @@ impl App {
             editing: self.editing(),
             can_edit,
             open_with,
-            filmstrip: self.settings.filmstrip,
-            info: self.settings.info_panel,
+            filmstrip: self.tab().filmstrip,
+            info: self.tab().info_panel,
             fullscreen: self.fullscreen,
             lang: w11ui::i18n::current(),
         }
@@ -1129,10 +1141,10 @@ impl eframe::App for App {
             self.tool_bar(ui, &menus, &mut out);
             if has {
                 self.status_bar(ui, &mut out);
-                if self.settings.filmstrip {
+                if self.tab().filmstrip {
                     self.filmstrip(ui);
                 }
-                if self.settings.info_panel {
+                if self.tab().info_panel {
                     self.info_panel(ui, &mut out);
                 }
             }
@@ -1328,7 +1340,7 @@ impl App {
     fn tool_bar(&mut self, ui: &mut Ui, menus: &[(String, Vec<Entry>)], out: &mut Vec<Action>) {
         let global = self.menu.as_ref().is_some_and(|m| m.is_shown());
         let has = self.tab().path.is_some();
-        let info = self.settings.info_panel;
+        let info = self.tab().info_panel;
         let can_edit = self.can_edit();
         // Toolbar: 36 high, 12 at both ends (no sidebar); the commands on the right are laid
         // out first, the menu bar gets what is left (rule "Khoảng cách" §5)
@@ -1429,7 +1441,7 @@ impl App {
             parts.push(meta::human_size(n));
         }
         let fit = t.zoom.is_none();
-        let filmstrip = self.settings.filmstrip;
+        let filmstrip = self.tab().filmstrip;
         w11ui::chrome::status_bar(ui, "status", |ui| {
             let weak = ui.visuals().weak_text_color();
             if !pos.is_empty() {
