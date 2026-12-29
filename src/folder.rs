@@ -6,8 +6,8 @@ use std::time::SystemTime;
 
 /// File extensions opened by the viewer (lower case).
 pub const EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "jpe", "jfif", "gif", "webp", "bmp", "dib", "ico", "tif", "tiff", "svg",
-    "svgz",
+    "png", "jpg", "jpeg", "jpe", "jfif", "gif", "webp", "avif", "bmp", "dib", "ico", "tif", "tiff",
+    "svg", "svgz",
 ];
 
 pub fn ext_of(p: &Path) -> String {

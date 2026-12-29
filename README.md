@@ -37,7 +37,7 @@ xdg-mime default wphotos.desktop image/jpeg image/png
 ```
 
 ## Features
-- PNG, JPEG, GIF, WebP, BMP, ICO, TIFF and SVG. Animated GIF, WebP and APNG play. JPEG / TIFF /
+- PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, TIFF and SVG. Animated GIF, WebP and APNG play. JPEG / TIFF /
   WebP photos are turned the way the camera's EXIF orientation says.
 - Zoom: Ctrl + / Ctrl −, Ctrl + mouse wheel or a touchpad pinch (around the pointer), *Fit to
   window* (Ctrl+0), *Actual size* (Ctrl+1); double-click switches between the two. Drag to move

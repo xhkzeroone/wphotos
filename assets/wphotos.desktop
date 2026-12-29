@@ -13,7 +13,7 @@ StartupNotify=true
 StartupWMClass=wphotos
 Categories=Graphics;Viewer;2DGraphics;RasterGraphics;
 Keywords=photo;picture;image;viewer;slideshow;gif;svg;ảnh;
-MimeType=image/png;image/jpeg;image/gif;image/webp;image/bmp;image/x-bmp;image/x-ms-bmp;image/vnd.microsoft.icon;image/x-icon;image/tiff;image/svg+xml;image/svg+xml-compressed;image/apng;
+MimeType=image/png;image/jpeg;image/gif;image/webp;image/bmp;image/x-bmp;image/x-ms-bmp;image/vnd.microsoft.icon;image/x-icon;image/tiff;image/svg+xml;image/svg+xml-compressed;image/apng;image/avif;
 Actions=new-window;
 
 [Desktop Action new-window]
