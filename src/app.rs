@@ -1609,6 +1609,7 @@ impl App {
                     .inner_margin(w11ui::tokens::margin_pane()),
             )
             .show(ui, |ui| {
+                let ui = &mut w11ui::chrome::contained(ui); // chỉ người dùng đổi cỡ panel
                 use w11ui::tokens as tk;
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     ui.label(
