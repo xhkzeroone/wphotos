@@ -1065,7 +1065,9 @@ impl eframe::App for App {
         let mut raise = false;
         if let Some(inst) = &mut self.instance {
             inst.set_focused(ctx.input(|i| i.focused));
-            for args in inst.poll() {
+            // open one of these again: it comes to this window
+            inst.set_open(self.tabs.iter().filter_map(|t| t.path.as_deref()));
+            for args in inst.poll_raise(&ctx, frame) {
                 raise = true;
                 for a in args {
                     self.open_path(Path::new(&a));
@@ -1073,7 +1075,6 @@ impl eframe::App for App {
             }
         }
         if raise {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
                 egui::UserAttentionType::Informational,
             ));

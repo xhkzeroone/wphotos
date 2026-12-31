@@ -26,7 +26,7 @@ cargo run --release -- ~/Pictures/photo.jpg
 In an existing clone, `git submodule update --init` fetches `w11ui/`.
 
 Command line: `wphotos [FILE|FOLDER…]`. When a window is already open, the photos open in it as
-new tabs (in the window used last). `wphotos` without arguments, or `wphotos --new-window`,
+new tabs (in the window used last). That window is brought to the front; when it cannot be (on Wayland, started without an activation token, e.g. from a terminal), a new window opens instead. `wphotos` without arguments, or `wphotos --new-window`,
 opens a new window. A folder opens its first photo.
 
 `install.sh` adds wphotos to the *Open With* list of image files but does not make it the
