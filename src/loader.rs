@@ -78,23 +78,12 @@ fn frames_of<'a>(
     Ok((out, size))
 }
 
-fn fontdb() -> Arc<resvg::usvg::fontdb::Database> {
-    static DB: std::sync::OnceLock<Arc<resvg::usvg::fontdb::Database>> = std::sync::OnceLock::new();
-    DB.get_or_init(|| {
-        let mut db = resvg::usvg::fontdb::Database::new();
-        db.load_system_fonts();
-        Arc::new(db)
-    })
-    .clone()
-}
-
 fn decode_svg(path: &Path, max: u32) -> Result<Decoded, String> {
+    // light-dark() colours (draw.io), system fonts with fontconfig's generic families, relative
+    // images: as the file manager's preview (w11ui::imgload)
     let data = std::fs::read(path).map_err(err)?;
-    let opt = resvg::usvg::Options {
-        resources_dir: path.parent().map(Path::to_path_buf),
-        fontdb: fontdb(),
-        ..Default::default()
-    };
+    let data = w11ui::imgload::svg_fix(&data);
+    let opt = w11ui::imgload::svg_options(path, &data);
     let tree = resvg::usvg::Tree::from_data(&data, &opt).map_err(err)?;
     let s = tree.size();
     let long = s.width().max(s.height()).max(1.0);
@@ -395,5 +384,32 @@ impl Cache {
                 self.entries.remove(&p);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod svg_tests {
+    /// Text in an SVG is drawn (system fonts, generic family from fontconfig) and a draw.io
+    /// light-dark() background is the light colour, not transparent.
+    #[test]
+    fn svg_text_and_light_dark() {
+        let dir = std::env::temp_dir().join(format!("wphotos-svg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("t.svg");
+        std::fs::write(
+            &p,
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100"><rect width="100%" height="100%" style="fill: light-dark(rgb(0, 0, 255), rgb(0, 0, 0));"/><text x="10" y="70" font-family="sans-serif" font-size="60" fill="#ff0000">Xin chào</text></svg>"##,
+        )
+        .unwrap();
+        let d = super::decode(&p, 800).unwrap();
+        let px = d.frames[0].0.pixels();
+        let red = px
+            .iter()
+            .filter(|c| c.r() > 200 && c.g() < 80 && c.b() < 80)
+            .count();
+        let blue = px.iter().filter(|c| c.b() > 200 && c.r() < 80).count();
+        assert!(red > 500, "{red} red");
+        assert!(blue > px.len() / 2, "{blue} blue of {}", px.len());
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
