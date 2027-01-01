@@ -97,3 +97,12 @@ xdg-mime default wphotos.desktop image/jpeg image/png
 
 ## License
 GPL-3.0-or-later.
+
+## Live tile
+
+On the Start screen of [wdock](https://github.com/xhkzeroone/wdock) (Start: full screen), the
+Photos tile is a slideshow of up to five photos: the ones opened lately first, then the newest
+in the Pictures folder, each with its folder's name. The dock gets small copies
+(`~/.cache/wphotos/tile/`, 640 px), never the photos themselves. The tile is written when a
+photo is opened, and by `wphotos --tile`, which the dock runs every hour (`X-W11-Tile`).
+

@@ -15,6 +15,7 @@ mod menu;
 mod meta;
 mod recent;
 mod settings;
+mod tile;
 
 /// Name of the runtime folder, config folder, app id and window class.
 pub const APP_ID: &str = "wphotos";
@@ -27,8 +28,11 @@ fn main() -> eframe::Result {
     for a in std::env::args_os().skip(1) {
         if a == NEW_WINDOW_ARG {
             new_window = true;
+        } else if a == "--tile" {
+            // the live tile of the wdock Start screen (X-W11-Tile): write it, exit
+            std::process::exit(tile::run());
         } else if a == "--help" || a == "-h" {
-            println!("Usage: wphotos [--new-window] [FILE…]");
+            println!("Usage: wphotos [--new-window] [FILE…] | --tile");
             return Ok(());
         } else if a == "--version" {
             println!("wphotos {}", env!("CARGO_PKG_VERSION"));

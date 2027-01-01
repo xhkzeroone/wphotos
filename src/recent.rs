@@ -36,6 +36,8 @@ pub fn add(p: &Path) {
             let _ = std::fs::rename(&tmp, &f);
         }
     }
+    // the live tile shows the photos opened lately
+    crate::tile::publish_soon();
 }
 
 /// The Pictures folder (XDG_PICTURES_DIR, else ~/Pictures).
